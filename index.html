@@ -948,7 +948,7 @@ function renderSummary() {
     : isArchive() ? `Arşiv #${dayNo(dateStr)} · ${trDate(dateStr)}` : `Günün sonucu · ${trDate(dateStr)}`;
   const archOK = mode === 'daily' && archiveDays().length && store.days[today] && store.days[today].done;
   $('summary').innerHTML = `<div class="sum"><h2>${head}</h2><div class="big">${total()}<small> / ${ROUNDS * 100}</small></div>${titleCard(total())}${mode === 'daily' && SCORES.url ? '<div class="cmp" id="cmp"><small>Diğer oyuncularla karşılaştırılıyor…</small></div>' : ''}<ol class="rl">${rows}</ol>
-    <div style="display:flex;gap:8px"><button class="btn pri grow" id="bShare">Sonucu kopyala</button><button class="btn grow" id="bAgain">${mode === 'daily' ? 'Serbest oyna' : 'Yeniden oyna'}</button></div>
+    <div style="display:flex;gap:8px"><button class="btn pri grow" id="bShare">Sonucu kopyala</button><button class="btn grow" id="bAgain">${mode === 'daily' ? 'Serbest oyna' : 'Yeni oyun'}</button></div>
     ${archOK ? `<button class="btn wide" id="bArch" style="margin-top:8px">${ICON.arch}Arşiv: önceki günler</button>` : ''}
     <div id="cpWrap"></div>${mode === 'daily' && !isArchive() ? '<p class="cd" id="cd"></p>' : ''}</div>`;
   $('bShare').onclick = async () => {
@@ -956,7 +956,7 @@ function renderSummary() {
     try { await navigator.clipboard.writeText(t); $('bShare').textContent = 'Kopyalandı'; }
     catch (e) { $('cpWrap').innerHTML = `<textarea class="cp" rows="4" readonly>${esc(t)}</textarea>`; $('cpWrap').firstChild.select(); }
   };
-  $('bAgain').onclick = () => mode === 'daily' ? openFree() : newFree();
+  $('bAgain').onclick = openFree;   // new free game: pick side and difficulty again (last choice preselected)
   if ($('bArch')) $('bArch').onclick = openArchive;
   if (mode === 'daily' && SCORES.url) compare();
   if (mode === 'daily' && !isArchive()) {
