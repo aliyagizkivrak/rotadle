@@ -58,16 +58,57 @@ check('M12 19 Aralık 2026\'dan önce kapalı, sonra açık', () => {
 });
 
 console.log('Puanlama');
-check('En hızlıya 1 dk yakın 100, yavaş rotalar (en hızlı / senin)² ile', () => {
+check('En hızlıya 3 dk yakın 100, daha yavaşsa (en hızlı / (senin − 3))² ile', () => {
   assert.strictEqual(E.points(57, 57), 100);
-  assert.strictEqual(E.points(57, 58), 100);
-  assert.strictEqual(E.points(13, 21), 40);
-  assert.strictEqual(E.points(57, 65), 75);
+  assert.strictEqual(E.points(57, 60), 100);
+  assert.strictEqual(E.points(57, 61), 95);
+  assert.strictEqual(E.points(13, 21), 50);
+  assert.strictEqual(E.points(57, 65), 85);
+});
+
+console.log('Zor ve imkânsız mod kuralları');
+const K = cx(G, 'Kadıköy'), T = cx(G, 'Taksim'), U = cx(G, 'Üsküdar'), L = cx(G, 'Levent');
+check('Yasak hat: Kadıköy → Taksim, vapur yasakken M4 → Marmaray → M2', () => {
+  const r = E.search(G, K, T, null, 0, { ban: ['Vapur'] });
+  assert.deepStrictEqual(r.chips, ['M4', 'Marmaray', 'M2']);
+  assert.strictEqual(E.explain(G, K, T, ['Vapur', 'F1'], { ban: ['Vapur'] }), 'Vapur bu turda yasak');
+});
+check('Zorunlu hat ve uğrak istasyon', () => {
+  assert.ok(E.search(G, K, T, null, 0, { must: 'Marmaray' }).chips.includes('Marmaray'));
+  const ay = cx(G, 'Ayrılık Çeşmesi');
+  const r = E.search(G, K, T, null, 0, { through: ay });
+  assert.ok(r.legs.some(l => l.nodes.some(n => G.nodeCx[n] === ay)));
+  assert.strictEqual(E.explain(G, K, T, ['Vapur', 'F1'], { through: ay }), 'bu rota Ayrılık Çeşmesi istasyonundan geçmiyor');
+});
+check('Aktarma istasyonu: Üsküdar → Levent, Altunizade ve Zincirlikuyu doğru, Üsküdar yanlış', () => {
+  const v = [cx(G, 'Altunizade', 'M5'), cx(G, 'Zincirlikuyu', 'Metrobüs')];
+  assert.strictEqual(Math.round(E.search(G, U, L, ['M5', 'Metrobüs', 'M2'], 0, { via: v }).time), 39);
+  assert.strictEqual(E.search(G, U, L, ['M5', 'Metrobüs', 'M2'], 0, { via: [U, v[1]] }), null);
+  assert.strictEqual(E.explain(G, U, L, ['M5', 'Metrobüs', 'M2'], { via: [U, v[1]] }), 'Üsküdar istasyonunda M5 ile Metrobüs arasında aktarma yok');
+});
+check('İmkânsız mod: her kural cevabı en az 4 dk değiştirir ve cevap kurala uyar', () => {
+  const rng = E.mulberry32(42);
+  for (let i = 0; i < 25; i++) {
+    const p = E.pickPuzzle(G, rng), q = E.constrain(G, rng, p);
+    if (!q) continue;
+    assert.ok(q.opt.time - p.opt.time >= 4);
+    const again = E.search(G, q.a, q.b, q.opt.chips, 0, q.rule);
+    assert.ok(again && Math.abs(again.time - q.opt.time) < 0.01);
+  }
+});
+check('Yaka filtresi: Anadolu turlarının iki ucu da Anadolu yakasında', () => {
+  const ps = E.pickPuzzles(G, E.mulberry32(7), 5, { side: 'A' });
+  assert.strictEqual(ps.length, 5);
+  for (const p of ps) assert.ok(net.complexes[p.a].side === 'A' && net.complexes[p.b].side === 'A');
 });
 
 console.log('Günlük turlar');
 const SEED = 'aktarma-ist'; // index.html ile aynı olmalı
 const daily = ds => { const g = E.build(net, ds); return E.pickPuzzles(g, E.mulberry32(E.seedFrom(SEED + '|' + ds)), 5); };
+check('Günlük turlar sabit: 16 Aralık 2026 ilk tur değişmedi', () => {
+  const p = daily('2026-12-16')[0];
+  assert.deepStrictEqual([net.complexes[p.a].n, net.complexes[p.b].n, p.opt.chips.join('>')], ["Sağmalcılar","Atatürk Havalimanı","T4>Metrobüs>M1"]);
+});
 check('15 Aralık 2026: 5 farklı tur, hepsi 2-3 hatlı ve 25-70 dk', () => {
   const ps = daily('2026-12-15');
   assert.strictEqual(ps.length, 5);

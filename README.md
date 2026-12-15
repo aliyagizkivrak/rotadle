@@ -10,12 +10,24 @@
 
 ## Nasıl oynanır
 
-- Her gün herkes aynı 5 turu oynar; günün en yüksek puanı 500. Ayrıca rastgele 5 turluk serbest mod var.
-- Her turda iki istasyon verilir. Hatları bineceğin sırayla seç, örneğin `M4 → Marmaray → M2`. Aktarma istasyonlarını oyun kendisi bulur.
-- Çalışan her rota kabul edilir ve tur biter. Puan en hızlıya yakınlığa göre: 1 dakikaya kadar fark 100, daha yavaşsa (en hızlı süre ÷ senin süren)² × 100.
+- Her gün herkes aynı 5 turu oynar; günün en yüksek puanı 500. Günün turlarını bitirince önceki günler **Arşiv**'den oynanabilir (arşiv oyunları seriye sayılmaz, puanları gönderilmez).
+- Her turda iki istasyon verilir. Hatları bineceğin sırayla seç, örneğin `M4 → Marmaray → M2`. Seçtiğin bir hattı kaldırmak için üstüne dokun. Aktarma istasyonlarını oyun kendisi bulur.
+- Çalışan her rota kabul edilir ve tur biter. Süre modeli tahmini olduğu için en hızlıya **3 dakikaya kadar** yakın rotalar en hızlı sayılır ve 100 puan alır; daha yavaşsa (en hızlı süre ÷ (senin süren − 3))² × 100.
 - Bağlanmayan rota yanlıştır: bir hak gider, 15 puan düşer. Her turda 3 hak var. Aynı rotayı tekrar denemek hak yemez.
 - İpucu 10 puan götürür; pes etmek ya da atlamak turdan 0 puan alır.
 - Harita tur bitene kadar hatları göstermez; bitince en hızlı rota çizilir.
+
+### Serbest oyun
+
+Rastgele 5 tur. Başlarken iki ayar seçilir:
+
+- **Yaka:** Hepsi, yalnız Avrupa ya da yalnız Anadolu (başlangıç ve varış aynı yakada).
+- **Zorluk:**
+  - *Kolay:* sadece hat sırası.
+  - *Zor:* her aktarmanın hangi istasyonda olacağı da seçilir.
+  - *İmkânsız:* Zor moda ek olarak her turda bir kural var: bir hat yasak, bir hat zorunlu ya da bir uğrak istasyondan geçmek gerekiyor. Kural cevabı en az 4 dakika değiştirecek şekilde seçilir.
+
+Günlük bulmaca herkes için aynı kalsın diye her zaman Kolay modda oynanır.
 
 ## Süre modeli
 

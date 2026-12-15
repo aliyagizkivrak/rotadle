@@ -85,10 +85,13 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
   <div class="dots" id="dots" aria-hidden="true"></div>
   <div class="scroll" id="scroll">
     <section class="sec trip" id="trip">
+      <div class="tags" id="tags" hidden></div>
       <span class="lbl" style="color:var(--from)">NEREDEN</span>
       <div class="st" id="fromName">…</div>
+      <div id="viaWrap" hidden><span class="lbl" style="color:var(--mid)">UĞRAK</span><div class="st" id="viaName"></div></div>
       <span class="lbl" style="color:var(--to)">NEREYE</span>
       <div class="st" id="toName">…</div>
+      <div class="rule" id="rule" hidden></div>
     </section>
 
 <style>
@@ -105,6 +108,19 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .box button.end{padding:6px 4px}
 .box button.end:hover{color:var(--ink)}
 .n{color:var(--mute);font-size:14px;margin-right:-3px}
+.box .rm{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.box .rm i{font-style:normal;font-size:.72em;font-weight:600;opacity:.7}
+.box .rm:hover i{opacity:1}
+.box select.via{height:34px;max-width:100%;border-radius:8px;border:1.5px dashed #55555c;background:var(--panel2);color:var(--ink);font:inherit;font-size:14px;padding:0 6px}
+.box select.via.set{border-style:solid;border-color:#6a6a72}
+.box .vn{font-size:13px;color:var(--mute)}
+.tries em{font-style:normal;font-size:12px}
+.tags{display:flex;gap:6px;margin:0 0 10px}
+.tags span{font-size:12px;font-weight:600;letter-spacing:.06em;padding:3px 8px;border-radius:6px;background:var(--panel2);color:var(--mute)}
+.tags span.hard{color:#ffb4a8;background:#3a2420}
+.rule{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;font-weight:600}
+.rule.ban{color:var(--bad)}.rule.must{color:var(--ok)}
+.rule.ban .chip{text-decoration:line-through}
 .chip{display:inline-grid;place-items:center;min-width:46px;height:38px;padding:0 9px;border-radius:4px;font-weight:700;font-size:19px;line-height:1;letter-spacing:-.01em}
 .chip.pill{border-radius:99px;padding:0 13px}
 .chip.sm{min-width:34px;height:26px;font-size:13px;padding:0 6px}
@@ -189,6 +205,8 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .pal .chip{transition:transform .1s}
 .pal .chip:hover:not(:disabled){transform:translateY(-2px)}
 .pal .chip:disabled{opacity:.25;cursor:not-allowed}
+.pal .chip.ban{text-decoration:line-through}
+.pal .chip.must{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ok)}
 .pal .soon{position:relative}
 .pal .soon small{position:absolute;bottom:-8px;right:-6px;font-size:10px;font-weight:600;background:#e7e7ea;color:#18181a;padding:0 4px;border-radius:4px;letter-spacing:0}
 </style>
@@ -248,6 +266,7 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
     <div class="ibtns">
       <button class="btn pri ib2" id="iDaily"><i id="iDailyIc"></i><span><b>Günlük Bulmaca</b><small id="iDailySub"></small></span></button>
       <button class="btn ib2" id="iFree"><i id="iFreeIc"></i><span><b>Serbest Oyun</b><small>Rastgele 5 tur, istediğin kadar</small></span></button>
+      <button class="btn ib2" id="iArch" hidden><i id="iArchIc"></i><span><b>Arşiv</b><small>Önceki günlerin bulmacaları</small></span></button>
       <button class="btn ghost ib2" id="iHelp"><i id="iHelpIc"></i><span><b>Nasıl Oynanır</b></span></button>
     </div>
   </div>
@@ -286,6 +305,37 @@ body.intro-on .maplibregl-marker{visibility:hidden}
     <button class="btn pri wide" id="hPlay" data-close style="margin-top:8px">Oyna</button>
   </div>
 </div>
+<div class="dlg" id="dlgFree" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="dc" tabindex="-1">
+    <button class="ib x" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="fTitle">Serbest Oyun</h2>
+    <h3>Yaka</h3>
+    <div class="seg" id="segSide" role="radiogroup" aria-label="Yaka"><button role="radio" data-v="">Hepsi</button><button role="radio" data-v="E">Avrupa</button><button role="radio" data-v="A">Anadolu</button></div>
+    <h3>Zorluk</h3>
+    <div class="seg" id="segDiff" role="radiogroup" aria-label="Zorluk"><button role="radio" data-v="kolay">Kolay</button><button role="radio" data-v="zor">Zor</button><button role="radio" data-v="imkansiz">İmkânsız</button></div>
+    <p class="dd" id="diffDesc"></p>
+    <button class="btn pri wide" id="fStart">Başla</button>
+  </div>
+</div>
+<div class="dlg" id="dlgArch" role="dialog" aria-modal="true" aria-labelledby="aTitle">
+  <div class="dc" tabindex="-1">
+    <button class="ib x" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="aTitle">Arşiv</h2>
+    <div class="arch" id="archList"></div>
+  </div>
+</div>
+<style>
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#1d1d20;border:1px solid var(--rule);border-radius:12px;padding:4px}
+.seg button{min-height:44px;border-radius:9px;font-weight:600;font-size:16px;color:var(--mute)}
+.seg button[aria-checked="true"]{background:var(--btn);color:var(--btnink)}
+.dd{color:var(--mute);font-size:15px!important;min-height:44px;margin:10px 0 12px!important}
+.arch{display:grid;margin-top:4px}
+.arow{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:13px 4px;border-bottom:1px solid var(--rule);font-size:16px}
+.arow:hover{background:var(--panel2)}
+.arow b{font-weight:700}
+.arow em{font-style:normal;color:var(--mute);font-size:15px;white-space:nowrap}
+.arow em.new{color:var(--ink);font-weight:600}
+</style>
 <div class="dlg" id="dlgStats" role="dialog" aria-modal="true" aria-labelledby="sTitle">
   <div class="dc" tabindex="-1">
     <button class="ib x" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -363,6 +413,8 @@ const ICON = {
   next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   start: '<svg viewBox="0 0 24 24"><path d="M6 21V4" stroke="#ddd" stroke-width="2" stroke-linecap="round"/><path d="M6 4h12l-3 4 3 4H6z" fill="#e5383b"/></svg>',
   end: '<svg viewBox="0 0 24 24"><path d="M5 21V4" stroke="#ddd" stroke-width="2" stroke-linecap="round"/><path d="M5 4h14v9H5z" fill="#fff"/><path d="M5 4h3.5v3H5zM12 4h3.5v3H12zM8.5 7H12v3H8.5zM15.5 7H19v3h-3.5zM5 10h3.5v3H5zM12 10h3.5v3H12z" fill="#111"/></svg>',
+  arch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#f2c230" stroke="#1d1d20" stroke-width="2"/></svg>',
   bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
 };
 const cxName = i => net.complexes[i].n;
@@ -371,30 +423,55 @@ const nodeName = n => net.nodes[n][0];
 /* ---------- state ----------
    A day (or a free game) is 5 rounds. A round: att = attempts [{chips, key, r, why}], hints, st = play | won | lost, gave = shown/skipped. */
 let mode = 'daily', dateStr = today, G = null, puzzles = [], rounds = [], cur = 0, view = 'round', seq = [], boxMsg = null;
+// free mode settings; via[i] = station chosen for the change between seq[i] and seq[i + 1] (hard modes)
+let diff = 'kolay', side = '', via = [];
+const DIFF = { kolay: 'Kolay', zor: 'Zor', imkansiz: 'İmkânsız' };
+const DIFF_DESC = {
+  kolay: 'Sadece hat sırasını bul.',
+  zor: 'Hat sırasıyla birlikte her aktarmanın hangi istasyonda olacağını da seç.',
+  imkansiz: 'Zor moda ek olarak her turda bir kural var: bir hat yasak, bir hat zorunlu ya da bir istasyondan geçmen gerekiyor.',
+};
+const SIDE = { '': 'Hepsi', E: 'Avrupa', A: 'Anadolu' };
+const hard = () => mode === 'free' && diff !== 'kolay';
+const isArchive = () => mode === 'daily' && dateStr !== today;
+const rulesOf = (pz, vias) => Object.assign({}, pz.rule || {}, vias && vias.length ? { via: vias } : {});
+let stCache = { g: null, m: {} };
+function stationsOf(c) {   // station complexes served by a chip, alphabetical
+  if (stCache.g !== G) stCache = { g: G, m: {} };
+  if (!stCache.m[c]) {
+    const set = new Set();
+    for (let n = 0; n < G.N; n++) if (G.active[n] && G.chipOf[G.nodeLine[n]] === c) set.add(G.nodeCx[n]);
+    stCache.m[c] = [...set].sort((x, y) => cxName(x).localeCompare(cxName(y), 'tr'));
+  }
+  return stCache.m[c];
+}
 const P = () => puzzles[cur], R = () => rounds[cur];
 const blank = () => ({ att: [], hints: 0, st: 'play', gave: false });
-const fastest = (rd, pz) => rd.st === 'won' && rd.route.time <= pz.opt.time + 1.0001;
+const fastest = (rd, pz) => rd.st === 'won' && rd.route.time <= pz.opt.time + Engine.TOL + 1e-4;
 const badCount = rd => rd.att.filter(a => !a.r).length;
 const roundPts = (rd, pz) => rd.st !== 'won' ? 0 : Math.max(0, Engine.points(pz.opt.time, rd.route.time) - PEN_BAD * badCount(rd) - PEN_HINT * rd.hints);
 const total = () => rounds.reduce((s, rd, i) => s + roundPts(rd, puzzles[i]), 0);
 const roundClass = (rd, pz) => rd.st === 'play' ? '' : rd.st === 'lost' ? 'r' : fastest(rd, pz) ? 'g' : 'y';
 
-function attempt(rd, pz, chips) {
-  const r = Engine.search(G, pz.a, pz.b, chips);
-  const a = { chips, key: chips.join('>'), r, why: r ? null : Engine.explain(G, pz.a, pz.b, chips) };
+function attempt(rd, pz, chips, vias) {
+  const o = rulesOf(pz, vias);
+  const r = Engine.search(G, pz.a, pz.b, chips, 0, o);
+  const a = { chips, via: vias && vias.length ? vias : null, key: chips.join('>') + (vias && vias.length ? '|' + vias.join(',') : ''), r, why: r ? null : Engine.explain(G, pz.a, pz.b, chips, o) };
   rd.att.push(a);
   if (r) { rd.st = 'won'; rd.route = r; }
   else if (rd.att.length >= TRIES) rd.st = 'lost';
   return a;
 }
-function setup(m, rng) {
-  mode = m; dateStr = today;
+function setup(m, rng, ds = today, opts = {}) {
+  mode = m; dateStr = ds;
   if (!G || G.dateStr !== dateStr) G = Engine.build(net, dateStr);
-  puzzles = Engine.pickPuzzles(G, rng, ROUNDS);
-  rounds = puzzles.map(blank); cur = 0; view = 'round'; seq = []; boxMsg = null;
+  puzzles = Engine.pickPuzzles(G, rng, ROUNDS, opts);
+  while (puzzles.length < ROUNDS) puzzles.push(Engine.pickPuzzle(G, rng));
+  rounds = puzzles.map(blank); cur = 0; view = 'round'; seq = []; via = []; boxMsg = null;
 }
-function newDaily() {
-  setup('daily', Engine.mulberry32(Engine.seedFrom(SEED + '|' + today)));
+function newDaily(ds = today) {
+  diff = 'kolay';
+  setup('daily', Engine.mulberry32(Engine.seedFrom(SEED + '|' + ds)), ds);
   const rec = store.days[dateStr];
   if (rec && JSON.stringify(rec.pairs) === JSON.stringify(puzzles.map(p => [p.a, p.b]))) {
     rec.rounds.forEach((s, i) => {
@@ -407,26 +484,45 @@ function newDaily() {
   }
   render(true);
 }
-function newFree() { setup('free', Engine.mulberry32((Math.random() * 2 ** 32) >>> 0)); render(true); }
+function newFree() {
+  const f = store.free || {};
+  diff = DIFF[f.diff] ? f.diff : 'kolay'; side = SIDE[f.side] ? f.side : '';
+  const rng = Engine.mulberry32((Math.random() * 2 ** 32) >>> 0);
+  setup('free', rng, today, side ? { side } : {});
+  if (diff === 'imkansiz') { puzzles = puzzles.map(p => Engine.constrain(G, rng, p, side) || p); rounds = puzzles.map(blank); }
+  render(true);
+}
 function persist() {
   if (mode !== 'daily') return;
-  store.days[dateStr] = { v: 2, pairs: puzzles.map(p => [p.a, p.b]), rounds: rounds.map(rd => ({ att: rd.att.map(a => a.chips), h: rd.hints, st: rd.st })), score: total(), done: rounds.every(rd => rd.st !== 'play') };
+  const old = store.days[dateStr];
+  // archive plays (a past day played later) are kept but do not count toward the streak
+  store.days[dateStr] = { v: 2, pairs: puzzles.map(p => [p.a, p.b]), rounds: rounds.map(rd => ({ att: rd.att.map(a => a.chips), h: rd.hints, st: rd.st })), score: total(), done: rounds.every(rd => rd.st !== 'play'), arch: old && old.arch !== undefined ? old.arch : dateStr !== today, sent: old && old.sent };
   save();
 }
 
 /* ---------- panel ---------- */
 function render(fit) {
   const sum = view === 'summary';
-  $('sub').textContent = mode === 'daily' ? `İSTANBUL #${dayNo(dateStr)}` : 'SERBEST';
+  $('sub').textContent = mode === 'daily' ? `${isArchive() ? 'ARŞİV' : 'İSTANBUL'} #${dayNo(dateStr)}` : 'SERBEST';
   $('badge').innerHTML = sum ? `<b>Bitti</b><span>${total()} puan</span>` : `<b>Tur ${cur + 1}/${ROUNDS}</b><span>${total()} puan</span>`;
   $('btnMode').innerHTML = mode === 'daily' ? ICON.free : ICON.daily;
-  const ml = mode === 'daily' ? 'Serbest moda geç' : 'Günün turlarına dön';
+  const ml = mode === 'daily' ? 'Serbest oyun' : 'Günün turlarına dön';
   $('btnMode').setAttribute('aria-label', ml); $('btnMode').title = ml;
   $('dots').innerHTML = rounds.map((rd, i) => `<i class="${roundClass(rd, puzzles[i]) || (i === cur && !sum ? 'cur' : '')}"></i>`).join('');
   $('trip').hidden = sum; $('routeSec').hidden = sum; $('summary').hidden = !sum;
   if (sum) { $('result').hidden = true; $('pal').hidden = true; $('bar').hidden = true; renderSummary(); drawMap(fit); return; }
-  const A = net.complexes[P().a], B = net.complexes[P().b];
+  const A = net.complexes[P().a], B = net.complexes[P().b], rule = P().rule;
   $('fromName').textContent = A.n; $('toName').textContent = B.n;
+  const tags = mode === 'free' ? [side ? SIDE[side] : '', diff !== 'kolay' ? DIFF[diff] : ''].filter(Boolean) : [];
+  $('tags').hidden = !tags.length;
+  $('tags').innerHTML = tags.map(t => `<span class="${t === DIFF[diff] ? 'hard' : ''}">${esc(t.toLocaleUpperCase('tr'))}</span>`).join('');
+  $('viaWrap').hidden = !(rule && rule.type === 'through');
+  if (rule && rule.type === 'through') $('viaName').textContent = cxName(rule.cx);
+  $('rule').hidden = !(rule && rule.type !== 'through');
+  if (rule && rule.type !== 'through') {
+    $('rule').className = 'rule ' + rule.type;
+    $('rule').innerHTML = `${chipHTML(rule.chip, 'sm')}<span>${rule.type === 'ban' ? 'bu turda yasak' : 'kullanmak zorunlu'}</span>`;
+  }
   renderRoute(); renderPalette(); renderHints(); renderResult();
   drawMap(fit);
 }
@@ -441,9 +537,9 @@ function renderRoute() {
     chips = rd.st === 'won' ? last.chips : (last ? last.chips : []);
     if (rd.st === 'won') {
       box.classList.add('ok'); end = `<span class="end">${Math.round(rd.route.time)} dk</span>`;
-      const pts = roundPts(rd, pz), extra = Math.max(1, Math.round(rd.route.time - pz.opt.time));
+      const pts = roundPts(rd, pz), gap = Math.round(rd.route.time - pz.opt.time), extra = Math.max(1, gap);
       msg.classList.add('ok');
-      msg.innerHTML = fastest(rd, pz) ? `<span>Doğru! En hızlı rota bu</span><span>${pts} puan</span>` : `<span>Kabul edildi; en hızlıdan ${extra} dk yavaş</span><span>${pts} puan</span>`;
+      msg.innerHTML = fastest(rd, pz) ? `<span>${gap >= 1 ? `Doğru! En hızlıdan ${gap} dk farkla tam puan` : 'Doğru! En hızlı rota bu'}</span><span>${pts} puan</span>` : `<span>Kabul edildi; en hızlıdan ${extra} dk yavaş</span><span>${pts} puan</span>`;
     } else {
       if (chips.length) box.classList.add('bad');
       msg.classList.add('bad');
@@ -454,25 +550,36 @@ function renderRoute() {
     else msg.innerHTML = '';
     if (seq.length) end = '<button class="end" id="bClear">Temizle</button>';
   }
-  box.innerHTML = (chips.length ? chips.map((c, i) => `<span class="n">${i + 1}</span>${chipHTML(c)}`).join('') : `<span class="ph2">${over ? 'Tahmin yok' : 'Hat seçilmedi'}</span>`) + end;
-  if ($('bClear')) $('bClear').onclick = e => { e.stopPropagation(); seq = []; boxMsg = null; renderRoute(); };
+  const lastVia = over && rd.att.length ? rd.att[rd.att.length - 1].via : null;
+  const between = i => {
+    if (i >= chips.length - 1) return '';
+    if (over) return lastVia ? `<span class="vn">${esc(cxName(lastVia[i]))}</span>` : '';
+    if (!hard()) return '';
+    const opts = stationsOf(chips[i]).map(x => `<option value="${x}"${via[i] === x ? ' selected' : ''}>${esc(cxName(x))}</option>`).join('');
+    return `<select class="via${via[i] != null ? ' set' : ''}" data-via="${i}" aria-label="${esc(chips[i])} ile ${esc(chips[i + 1])} arasındaki aktarma istasyonu"><option value="">Nerede aktarma?</option>${opts}</select>`;
+  };
+  const chipEl = (c, i) => over ? chipHTML(c)
+    : `<button class="chip rm ${isPill(c) ? 'pill' : ''}" style="${chipStyle(c)}" data-rm="${i}" aria-label="${esc(c)} hattını kaldır" title="Kaldırmak için dokun">${esc(c)}<i aria-hidden="true">×</i></button>`;
+  box.innerHTML = (chips.length ? chips.map((c, i) => `<span class="n">${i + 1}</span>${chipEl(c, i)}${between(i)}`).join('') : `<span class="ph2">${over ? 'Tahmin yok' : 'Hat seçilmedi'}</span>`) + end;
+  if ($('bClear')) $('bClear').onclick = e => { e.stopPropagation(); seq = []; via = []; boxMsg = null; renderRoute(); };
   const left = TRIES - rd.att.length;
   $('tries').textContent = over ? (rd.st === 'won' ? `${rd.att.length}. denemede` : '0 hak kaldı') : `${left} hak kaldı`;
   $('tries').className = !over && left === 1 ? 'out' : rd.st === 'lost' ? 'out' : '';
   const wrong = rd.att.filter(a => !a.r && !(over && a === rd.att[rd.att.length - 1] && rd.st === 'lost'));
-  $('past').innerHTML = wrong.filter(a => !(boxMsg && !over && a === rd.att[rd.att.length - 1] && seq.join('>') === a.key)).map(a => `<div><s>${a.chips.map(c => chipHTML(c, 'sm')).join(' ')}</s><span>${esc(a.why)}</span></div>`).join('');
+  $('past').innerHTML = wrong.filter(a => !(boxMsg && !over && a === rd.att[rd.att.length - 1] && seq.join('>') === a.key)).map(a => `<div><s>${a.chips.map((c, i) => chipHTML(c, 'sm') + (a.via && i < a.chips.length - 1 ? ` <em>${esc(cxName(a.via[i]))}</em>` : '')).join(' ')}</s><span>${esc(a.why)}</span></div>`).join('');
   $('bCheck').disabled = over || !seq.length;
   $('bHint').disabled = over || rd.hints >= 3; $('bGive').disabled = over; $('bSkip').disabled = over;
 }
 function renderPalette() {
-  const over = R().st !== 'play';
+  const over = R().st !== 'play', rule = P().rule || {};
   $('pal').hidden = over; $('bar').hidden = over;
   $('palette').innerHTML = ROWS.map(cs => `<div class="row">${cs.map(c => {
     const lines = G.chipLines[c] || [];
     const open = lines.some(li => G.lineOpen[li]);
     const opens = !open && lines.map(li => net.lines[li].opens).filter(Boolean)[0];
     const tip = opens ? ` title="${esc(c)}, ${trDate(opens)} tarihinde açılıyor"` : '';
-    return `<button class="chip ${isPill(c) ? 'pill' : ''} ${opens ? 'soon' : ''}" style="${chipStyle(c)}" data-chip="${esc(c)}" ${open ? '' : 'disabled'}${tip}>${esc(c)}${opens ? `<small>${trDate(opens, { day: 'numeric', month: 'short' })}</small>` : ''}</button>`;
+    const ban = rule.type === 'ban' && rule.chip === c, must = rule.type === 'must' && rule.chip === c;
+    return `<button class="chip ${isPill(c) ? 'pill' : ''} ${opens ? 'soon' : ''} ${ban ? 'ban' : ''} ${must ? 'must' : ''}" style="${chipStyle(c)}" data-chip="${esc(c)}" ${open && !ban ? '' : 'disabled'}${tip}${ban ? ` title="${esc(c)} bu turda yasak"` : ''}>${esc(c)}${opens ? `<small>${trDate(opens, { day: 'numeric', month: 'short' })}</small>` : ''}</button>`;
   }).join('')}</div>`).join('');
 }
 function renderHints() {
@@ -507,8 +614,9 @@ function renderResult() {
   el.hidden = false;
   const o = pz.opt, fast = fastest(rd, pz);
   const kind = rd.st === 'lost' ? 'bad' : fast ? '' : 'mid';
-  const title = rd.st === 'lost' ? 'Doğru cevap' : fast ? 'En hızlı rota' : `En hızlı rota (seninki ${Math.round(rd.route.time)} dk)`;
-  const trap = pz.trap ? `<div class="trap">En az aktarmalı rota (${pz.few.chips.join(' → ')}) ${Math.round(pz.few.time)} dk sürüyor: ${Math.round(pz.few.time - o.time)} dk daha yavaş.</div>` : '';
+  const differs = rd.st === 'won' && rd.att[rd.att.length - 1].chips.join('>') !== o.chips.join('>');
+  const title = rd.st === 'lost' ? 'Doğru cevap' : fast ? (differs ? `En hızlı rota (seninki ${Math.round(rd.route.time)} dk, o da tam puan)` : 'En hızlı rota') : `En hızlı rota (seninki ${Math.round(rd.route.time)} dk)`;
+  const trap = pz.trap && !pz.rule && pz.few.time - o.time > Engine.TOL ? `<div class="trap">En az aktarmalı rota (${pz.few.chips.join(' → ')}) ${Math.round(pz.few.time)} dk sürüyor: ${Math.round(pz.few.time - o.time)} dk daha yavaş.</div>` : '';
   const last = cur === ROUNDS - 1;
   el.innerHTML = `<div class="card ${kind}"><div class="ch"><b>${title}</b><span>${Math.round(o.time)} dk</span></div><ol class="tl">${timeline(o, pz)}</ol>${trap}</div>
     <div class="after"><button class="btn pri wide" id="bNext">${last ? 'Sonuçları gör' : 'Sonraki tur'}${ICON.next}</button></div>`;
@@ -536,7 +644,7 @@ function titleCard(score) {
 // Link added to shared results, only on a real public address (not in previews or on localhost).
 const shareURL = () => /^https?:$/.test(location.protocol) && !/claude|anthropic|usercontent|localhost|^127\.|^0\.|^\[/.test(location.hostname) ? (location.origin + location.pathname).replace(/index\.html$/, '') : '';
 function shareText() {
-  const head = mode === 'daily' ? `Rotadle İstanbul #${dayNo(dateStr)}` : 'Rotadle İstanbul (serbest)';
+  const head = mode === 'daily' ? `Rotadle İstanbul #${dayNo(dateStr)}${isArchive() ? ' (arşiv)' : ''}` : `Rotadle İstanbul (serbest${diff !== 'kolay' ? ', ' + DIFF[diff].toLocaleLowerCase('tr') : ''})`;
   const sq = { g: '🟩', y: '🟨', r: '🟥' };
   const t = titleOf(total()), url = shareURL();
   return `${head} · ${total()}/${ROUNDS * 100}\n${t.e} ${t.n}\n${rounds.map((rd, i) => sq[roundClass(rd, puzzles[i])] || '⬜').join('')}\n${rounds.map((rd, i) => roundPts(rd, puzzles[i])).join(' · ')}${url ? '\n' + url : ''}`;
@@ -550,17 +658,22 @@ function renderSummary() {
     const how = rd.st === 'won' ? `${rd.att[rd.att.length - 1].chips.join(' → ')} · ${Math.round(rd.route.time)} dk${fastest(rd, pz) ? '' : ` (en hızlı ${Math.round(pz.opt.time)} dk)`}` : `Cevap: ${pz.opt.chips.join(' → ')} · ${Math.round(pz.opt.time)} dk`;
     return `<li style="--c:${col[c]}"><i></i><div><b>${esc(cxName(pz.a))} → ${esc(cxName(pz.b))}</b><small>${esc(how)}</small></div><span class="p">${roundPts(rd, pz)}</span></li>`;
   }).join('');
-  $('summary').innerHTML = `<div class="sum"><h2>${mode === 'daily' ? `Günün sonucu · ${trDate(dateStr)}` : 'Serbest oyun sonucu'}</h2><div class="big">${total()}<small> / ${ROUNDS * 100}</small></div>${titleCard(total())}${mode === 'daily' && SCORES.url ? '<div class="cmp" id="cmp"><small>Diğer oyuncularla karşılaştırılıyor…</small></div>' : ''}<ol class="rl">${rows}</ol>
+  const head = mode === 'free' ? `Serbest oyun sonucu${side || diff !== 'kolay' ? ' · ' + [side ? SIDE[side] : '', diff !== 'kolay' ? DIFF[diff] : ''].filter(Boolean).join(', ') : ''}`
+    : isArchive() ? `Arşiv #${dayNo(dateStr)} · ${trDate(dateStr)}` : `Günün sonucu · ${trDate(dateStr)}`;
+  const archOK = mode === 'daily' && archiveDays().length && store.days[today] && store.days[today].done;
+  $('summary').innerHTML = `<div class="sum"><h2>${head}</h2><div class="big">${total()}<small> / ${ROUNDS * 100}</small></div>${titleCard(total())}${mode === 'daily' && SCORES.url ? '<div class="cmp" id="cmp"><small>Diğer oyuncularla karşılaştırılıyor…</small></div>' : ''}<ol class="rl">${rows}</ol>
     <div style="display:flex;gap:8px"><button class="btn pri grow" id="bShare">Sonucu kopyala</button><button class="btn grow" id="bAgain">${mode === 'daily' ? 'Serbest oyna' : 'Yeniden oyna'}</button></div>
-    <div id="cpWrap"></div>${mode === 'daily' ? '<p class="cd" id="cd"></p>' : ''}</div>`;
+    ${archOK ? `<button class="btn wide" id="bArch" style="margin-top:8px">${ICON.arch}Arşiv: önceki günler</button>` : ''}
+    <div id="cpWrap"></div>${mode === 'daily' && !isArchive() ? '<p class="cd" id="cd"></p>' : ''}</div>`;
   $('bShare').onclick = async () => {
     const t = shareText();
     try { await navigator.clipboard.writeText(t); $('bShare').textContent = 'Kopyalandı'; }
     catch (e) { $('cpWrap').innerHTML = `<textarea class="cp" rows="4" readonly>${esc(t)}</textarea>`; $('cpWrap').firstChild.select(); }
   };
-  $('bAgain').onclick = newFree;
+  $('bAgain').onclick = () => mode === 'daily' ? openFree() : newFree();
+  if ($('bArch')) $('bArch').onclick = openArchive;
   if (mode === 'daily' && SCORES.url) compare();
-  if (mode === 'daily') {
+  if (mode === 'daily' && !isArchive()) {
     const tick = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const s = Math.max(0, (m - n) / 1000 | 0); const c = $('cd'); if (c) c.textContent = `Yeni turlar ${pad(s / 3600 | 0)}:${pad(s % 3600 / 60 | 0)}:${pad(s % 60)} sonra`; };
     tick(); cdTimer = setInterval(tick, 1000);
   }
@@ -578,7 +691,7 @@ const playerId = () => {
 const api = (path, body, extra = {}) => fetch(SCORES.url.replace(/\/$/, '') + path, { method: 'POST', headers: { apikey: SCORES.key, 'Content-Type': 'application/json', ...extra }, body: JSON.stringify(body) });
 async function sendScore() {
   const rec = store.days[dateStr], id = playerId();
-  if (!rec || !rec.done || rec.sent || !id) return;
+  if (dateStr !== today || !rec || !rec.done || rec.sent || rec.arch || !id) return;
   const res = await api('/rest/v1/scores', { day: dateStr, player: id, score: total(), rounds: rounds.map((rd, i) => roundPts(rd, puzzles[i])) }, { Prefer: 'return=minimal' });
   if (res.ok || res.status === 409) { rec.sent = true; save(); }
 }
@@ -618,13 +731,14 @@ async function compare() {
     const mine = total(), sent = store.days[dateStr] && store.days[dateStr].sent;
     let all = hist.reduce((a, h) => a + h.n, 0);
     const others = sent ? all - 1 : all;
-    if (others < MIN_PLAYERS) { el().innerHTML = `<small>Bugün ${all} kişi oynadı. Karşılaştırma ${MIN_PLAYERS + (sent ? 1 : 0)} oyuncudan sonra görünecek.</small>`; return; }
+    if (others < MIN_PLAYERS) { el().innerHTML = isArchive() ? `<small>O gün ${all} kişi oynamış; karşılaştırma için yeterli değil.</small>` : `<small>Bugün ${all} kişi oynadı. Karşılaştırma ${MIN_PLAYERS + (sent ? 1 : 0)} oyuncudan sonra görünecek.</small>`; return; }
     const below = hist.filter(h => h.score < mine).reduce((a, h) => a + h.n, 0);
     const p = Math.round(100 * below / others);
     const above = hist.filter(h => h.score > mine).reduce((a, h) => a + h.n, 0);
-    const head = above === 0 && mine > 0 ? '<p><b>Bugünün en yüksek puanı</b> senin.</p>'
-      : p === 0 ? '<p>Bugün kimseyi geçemedin, yarın yeni turlar var.</p>'
-      : `<p>Bugün oynayanların <b>%${p}'${pctSuffix(p)}</b> daha iyi yaptın.</p>`;
+    const arch = isArchive();
+    const head = above === 0 && mine > 0 ? (arch ? '<p>O gün oynayanların <b>hiçbiri</b> senden iyi yapamamış.</p>' : '<p><b>Bugünün en yüksek puanı</b> senin.</p>')
+      : p === 0 ? (arch ? '<p>O gün oynayanların hiçbirini geçemedin.</p>' : '<p>Bugün kimseyi geçemedin, yarın yeni turlar var.</p>')
+      : `<p>${arch ? 'O gün' : 'Bugün'} oynayanların <b>%${p}'${pctSuffix(p)}</b> daha iyi yaptın.</p>`;
     el().innerHTML = `${head}<small>${all} oyuncu</small>${curveSVG(hist, mine)}`;
   } catch (e) { if (el()) el().innerHTML = '<small>Karşılaştırma şu an yüklenemedi.</small>'; }
 }
@@ -636,34 +750,54 @@ function addChip(c) {
   boxMsg = null;
   if (seq.length >= 5) { boxMsg = { kind: 'warn', text: 'En fazla 5 hat seçebilirsin.' }; return renderRoute(); }
   if (seq[seq.length - 1] === c) { boxMsg = { kind: 'warn', text: `${c} zaten son seçtiğin hat.` }; return renderRoute(); }
+  if (seq.length) via.push(null);
   seq.push(c); renderRoute();
+}
+function removeChip(i) {
+  if (view !== 'round' || R().st !== 'play' || i < 0 || i >= seq.length) return;
+  const mid = i > 0 && i < seq.length - 1;
+  via.splice(Math.max(0, i - 1), mid ? 2 : 1, ...(mid ? [null] : []));
+  seq.splice(i, 1);
+  // two equal lines next to each other after a removal: merge them
+  for (let k = seq.length - 1; k > 0; k--) if (seq[k] === seq[k - 1]) { seq.splice(k, 1); via.splice(k - 1, 1); }
+  boxMsg = null; renderRoute();
 }
 function check() {
   const rd = R();
   if (view !== 'round' || rd.st !== 'play' || !seq.length) return;
-  const key = seq.join('>');
+  if (hard() && via.some(v => v == null)) { boxMsg = { kind: 'warn', text: 'Her aktarma için bir istasyon seç.' }; shake(); return renderRoute(); }
+  const vias = hard() ? via.slice() : null;
+  const key = seq.join('>') + (vias && vias.length ? '|' + vias.join(',') : '');
   if (rd.att.some(a => a.key === key)) { boxMsg = { kind: 'warn', text: 'Bu rotayı zaten denedin, başka bir rota dene.' }; shake(); return renderRoute(); }
-  const a = attempt(rd, P(), seq.slice());
-  if (a.r) { seq = []; boxMsg = null; }
+  const a = attempt(rd, P(), seq.slice(), vias);
+  if (a.r) { seq = []; via = []; boxMsg = null; }
   else { boxMsg = { kind: 'bad', text: 'Yanlış: ' + a.why, pen: `−${PEN_BAD} puan` }; shake(); }
   persist();
-  if (rd.st !== 'play') { seq = []; boxMsg = null; render(true); } else render(false);
+  if (rd.st !== 'play') { seq = []; via = []; boxMsg = null; render(true); } else render(false);
 }
-function giveUp() { const rd = R(); if (rd.st !== 'play') return; rd.st = 'lost'; rd.gave = true; seq = []; boxMsg = null; persist(); render(true); }
+function giveUp() { const rd = R(); if (rd.st !== 'play') return; rd.st = 'lost'; rd.gave = true; seq = []; via = []; boxMsg = null; persist(); render(true); }
 function skip() { giveUp(); next(); }
 function next() {
-  if (cur < ROUNDS - 1) { cur++; seq = []; boxMsg = null; render(true); }
+  if (cur < ROUNDS - 1) { cur++; seq = []; via = []; boxMsg = null; render(true); }
   else { view = 'summary'; render(true); }
 }
 function hint() { const rd = R(); if (rd.st !== 'play' || rd.hints >= 3) return; rd.hints++; persist(); renderHints(); renderRoute(); }
 $('palette').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (b && !b.disabled) addChip(b.dataset.chip); });
 $('bCheck').onclick = check; $('bGive').onclick = giveUp; $('bHint').onclick = hint; $('bSkip').onclick = skip;
-$('btnMode').onclick = () => mode === 'daily' ? newFree() : newDaily();
+$('btnMode').onclick = () => mode === 'daily' ? openFree() : newDaily();
+$('seq').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) removeChip(+b.dataset.rm); });
+$('seq').addEventListener('change', e => {
+  const sel = e.target.closest('select[data-via]');
+  if (!sel) return;
+  via[+sel.dataset.via] = sel.value === '' ? null : +sel.value;
+  sel.classList.toggle('set', sel.value !== '');
+  if (boxMsg) { boxMsg = null; renderRoute(); }
+});
 document.addEventListener('keydown', e => {
   if (document.querySelector('.dlg.on')) { if (e.key === 'Escape') closeDlg(); return; }
   if (!$('intro').hidden || view !== 'round') return;
   if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (R().st === 'play') check(); else next(); }
-  if (e.key === 'Backspace' && R().st === 'play' && seq.length) { seq.pop(); boxMsg = null; renderRoute(); }
+  if (e.key === 'Backspace' && document.activeElement.tagName !== 'SELECT' && R().st === 'play' && seq.length) { seq.pop(); via.pop(); boxMsg = null; renderRoute(); }
 });
 
 /* ---------- intro screen ---------- */
@@ -676,15 +810,55 @@ function introSub() {
 }
 function showIntro() {
   $('iDailySub').textContent = introSub();
+  $('iArch').hidden = !(archiveDays().length && store.days[today] && store.days[today].done);
   $('intro').hidden = false;
   document.body.classList.add('intro-on');
 }
 function hideIntro() { $('intro').hidden = true; document.body.classList.remove('intro-on'); }
 const firstHelp = () => { if (!store.seenHelp) { store.seenHelp = 1; save(); openDlg('dlgHelp'); } };
 $('iLogo').innerHTML = document.querySelector('.ph .logo').innerHTML;
-$('iDailyIc').innerHTML = ICON.daily; $('iFreeIc').innerHTML = ICON.free; $('iHelpIc').innerHTML = $('btnHelp').innerHTML;
+$('iDailyIc').innerHTML = ICON.daily; $('iFreeIc').innerHTML = ICON.free; $('iArchIc').innerHTML = ICON.arch; $('iHelpIc').innerHTML = $('btnHelp').innerHTML;
 $('iDaily').onclick = () => { hideIntro(); if (mode === 'daily' && dateStr === today) render(true); else newDaily(); firstHelp(); };
-$('iFree').onclick = () => { hideIntro(); newFree(); firstHelp(); };
+$('iFree').onclick = openFree;
+$('iArch').onclick = openArchive;
+
+/* ---------- free mode settings ---------- */
+function openFree() {
+  const f = store.free || {};
+  const pick = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v)));
+  pick('segSide', SIDE[f.side] ? f.side : ''); pick('segDiff', DIFF[f.diff] ? f.diff : 'kolay');
+  $('diffDesc').textContent = DIFF_DESC[DIFF[f.diff] ? f.diff : 'kolay'];
+  openDlg('dlgFree');
+}
+['segSide', 'segDiff'].forEach(id => $(id).addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+  if (id === 'segDiff') $('diffDesc').textContent = DIFF_DESC[b.dataset.v];
+}));
+$('fStart').onclick = () => {
+  const val = id => $(id).querySelector('[aria-checked="true"]').dataset.v;
+  store.free = { side: val('segSide'), diff: val('segDiff') }; save();
+  closeDlg(); hideIntro(); newFree(); firstHelp();
+};
+
+/* ---------- archive: earlier days, once today's puzzle is done ---------- */
+function archiveDays() {
+  const out = [], d = new Date(today + 'T12:00:00');
+  for (d.setDate(d.getDate() - 1); localDate(d) >= EPOCH; d.setDate(d.getDate() - 1)) out.push(localDate(d));
+  return out;
+}
+function openArchive() {
+  $('archList').innerHTML = archiveDays().map(ds => {
+    const rec = store.days[ds];
+    const st = rec && rec.done ? `${rec.score || 0} puan ${titleOf(rec.score || 0).e}` : rec ? 'Yarım kaldı' : 'Oyna';
+    return `<button class="arow" data-day="${ds}"><b>#${dayNo(ds)}</b><span>${trDate(ds, { day: 'numeric', month: 'long', weekday: 'long' })}</span><em class="${rec ? '' : 'new'}">${st}</em></button>`;
+  }).join('');
+  openDlg('dlgArch');
+}
+$('archList').addEventListener('click', e => {
+  const b = e.target.closest('[data-day]'); if (!b) return;
+  closeDlg(); hideIntro(); newDaily(b.dataset.day);
+});
 $('iHelp').onclick = () => { store.seenHelp = 1; save(); openDlg('dlgHelp'); };
 $('hPlay').addEventListener('click', () => { if (!$('intro').hidden) $('iDaily').click(); });
 $('btnHome').onclick = showIntro;
@@ -700,7 +874,7 @@ function renderStats() {
   const scores = ds.map(d => store.days[d].score || 0);
   let streak = 0; const c = new Date(today + 'T12:00:00');
   if (!(store.days[today] && store.days[today].done)) c.setDate(c.getDate() - 1);
-  while (store.days[localDate(c)] && store.days[localDate(c)].done) { streak++; c.setDate(c.getDate() - 1); }
+  while (store.days[localDate(c)] && store.days[localDate(c)].done && !store.days[localDate(c)].arch) { streak++; c.setDate(c.getDate() - 1); }
   const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
   const lastDays = ds.slice(-7);
   $('statsBody').innerHTML = `<div class="stats"><div><b>${ds.length}</b><span>oynanan gün</span></div><div><b>${avg}</b><span>ortalama puan</span></div><div><b>${scores.length ? Math.max(...scores) : 0}</b><span>en iyi</span></div><div><b>${streak}</b><span>seri</span></div></div>
@@ -850,6 +1024,7 @@ function drawMap(fit) {
       addRoute(pz.opt, pz.a, pz.b, true);
       if (rd.st === 'won' && !fastest(rd, pz)) rd.route.legs.forEach(l => { const c = legLine(l); mine.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } }); c.forEach(x => pts.push(x)); });
     }
+    if (pz.rule && pz.rule.type === 'through') { const V = cxLL(pz.rule.cx); pts.push(V); marker(V, `<div class="tag">${ICON.pin}Uğrak</div><i></i><b>${esc(cxName(pz.rule.cx))}</b>`, 'mk'); }
     marker(A, `<div class="tag">${ICON.start}Başlangıç</div><i></i><b>${esc(cxName(pz.a))}</b>`, 'mk');
     marker(B, `<div class="tag">${ICON.end}Varış</div><i></i><b>${esc(cxName(pz.b))}</b>`, 'mk');
   }

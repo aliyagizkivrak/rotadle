@@ -64,22 +64,37 @@ const Engine = (() => {
   Heap.prototype.size = function () { return this.a.length; };
 
   /* Search. seq = null for the free optimum, or an array of chip labels the route must use in order.
-     penalty = extra minutes per change (for the fewest-changes variant). Returns {time, legs} or null. */
-  function search(G, startCx, endCx, seq, penalty = 0) {
+     penalty = extra minutes per change (for the fewest-changes variant).
+     o = optional rules:
+       ban: chips that may not be used          must: a chip the route has to use
+       through: a station complex the route has to pass
+       via: for each change in seq, the station complex where it happens (null = anywhere)
+     Returns {time, legs, chips, groupRide, walkOut} or null. */
+  function search(G, startCx, endCx, seq, penalty = 0, o = {}) {
     const K = seq ? seq.length : 1;
-    const S = G.N * K, END = S;
+    const ban = o.ban && o.ban.length ? new Set(o.ban) : null;
+    const must = o.must || null, thr = o.through == null ? null : o.through, via = seq && o.via ? o.via : null;
+    // flags: which "has to happen" rules are already met (must chip used, through station passed)
+    const MB = must ? 1 : 0, TB = thr != null ? (must ? 2 : 1) : 0, FULL = MB | TB;
+    const NK = G.N * K, S = NK * (FULL + 1), END = S;
     const dist = new Float64Array(S + 1).fill(Infinity);
     const prev = new Int32Array(S + 1).fill(-1);
     const prevKind = new Array(S + 1); // 'ride' | 'xfer' | 'start'
     const startWalk = new Float64Array(S);
     let endWalk = 0;
     const h = new Heap();
-    const okChip = (li, k) => !seq || G.chipOf[li] === seq[k];
+    const okChip = (li, k) => (!seq || G.chipOf[li] === seq[k]) && (!ban || !ban.has(G.chipOf[li]));
+    const flagAt = (f, n) => {
+      if (MB && G.chipOf[G.nodeLine[n]] === must) f |= MB;
+      if (TB && G.nodeCx[n] === thr) f |= TB;
+      return f;
+    };
     const seed = (n, walk) => {
       const li = G.nodeLine[n];
       if (!okChip(li, 0)) return;
+      const s = flagAt(0, n) * NK + n;
       const c = walk + G.wait[li] + (walk ? EPS_LEG : 0);
-      if (c < dist[n]) { dist[n] = c; prevKind[n] = 'start'; startWalk[n] = walk; h.push(c, n); }
+      if (c < dist[s]) { dist[s] = c; prevKind[s] = 'start'; startWalk[s] = walk; h.push(c, s); }
     };
     for (const n of G.cxNodes[startCx]) {
       seed(n, 0);
@@ -90,26 +105,30 @@ const Engine = (() => {
       const [c, s] = h.pop();
       if (c > dist[s]) continue;
       if (s === END) break;
-      const n = s % G.N, k = (s / G.N) | 0;
-      if (!seq || k === K - 1) {
+      const n = s % G.N, k = ((s / G.N) | 0) % K, f = (s / NK) | 0;
+      if ((!seq || k === K - 1) && f === FULL) {
         if (endSet.has(n) && c < dist[END]) { dist[END] = c; prev[END] = s; endWalk = 0; h.push(c, END); }
         for (const [m, t] of G.xfer[n]) if (endSet.has(m) && !endSet.has(n) && c + t < dist[END]) {
           dist[END] = c + t; prev[END] = s; endWalk = t; h.push(c + t, END);
         }
       }
       for (const [m, t] of G.ride[n]) {
-        const s2 = k * G.N + m, c2 = c + t;
+        if (prevKind[s] === 'ride' && prev[s] % G.N === m) continue;   // no U-turns on a moving train
+        const s2 = flagAt(f, m) * NK + k * G.N + m, c2 = c + t;
         if (c2 < dist[s2]) { dist[s2] = c2; prev[s2] = s; prevKind[s2] = 'ride'; h.push(c2, s2); }
       }
       for (const [m, t] of G.xfer[n]) {
         const lm = G.nodeLine[m];
+        if (ban && ban.has(G.chipOf[lm])) continue;
         let k2 = k;
         if (seq) {
           if (G.chipOf[lm] === seq[k]) k2 = k;                       // same chip, other branch (M1A <-> M1B) or another boat
           else if (k + 1 < K && okChip(lm, k + 1)) k2 = k + 1;
           else continue;
+          // a named change station: get off there or board the next line there
+          if (k2 === k + 1 && via && via[k] != null && G.nodeCx[n] !== via[k] && G.nodeCx[m] !== via[k]) continue;
         }
-        const s2 = k2 * G.N + m, c2 = c + t + G.wait[lm] + EPS_LEG + penalty;
+        const s2 = flagAt(f, m) * NK + k2 * G.N + m, c2 = c + t + G.wait[lm] + EPS_LEG + penalty;
         if (c2 < dist[s2]) { dist[s2] = c2; prev[s2] = s; prevKind[s2] = 'xfer'; h.push(c2, s2); }
       }
     }
@@ -150,15 +169,29 @@ const Engine = (() => {
   const fewest = (G, a, b) => search(G, a, b, null, 15);
 
   /* Why a chip sequence cannot work (first reason found), or null. */
-  function explain(G, a, b, seq) {
+  function explain(G, a, b, seq, o = {}) {
     const serves = (cx, chip) => G.cxNodes[cx].some(n => G.chipOf[G.nodeLine[n]] === chip || G.xfer[n].some(([m]) => G.chipOf[G.nodeLine[m]] === chip));
+    const name = cx => G.net.complexes[cx].n;
     if (!seq.length) return 'Önce en az bir hat seç.';
+    const banned = o.ban ? seq.find(c => o.ban.includes(c)) : null;
+    if (banned) return `${banned} bu turda yasak`;
+    if (o.must && !seq.includes(o.must)) return `bu turda ${o.must} kullanmak zorunlu`;
     if (!serves(a, seq[0])) return `ilk hat (${seq[0]}) başlangıç istasyonundan geçmiyor`;
     for (let i = 0; i < seq.length - 1; i++) {
       if (seq[i] === seq[i + 1]) return `${seq[i]} art arda iki kez seçilmiş`;
       if (!(G.chipAdj[seq[i]] && G.chipAdj[seq[i]].has(seq[i + 1]))) return `${seq[i]} ile ${seq[i + 1]} arasında aktarma yok`;
     }
     if (!serves(b, seq[seq.length - 1])) return `son hat (${seq[seq.length - 1]}) varış istasyonuna gitmiyor`;
+    if (o.via) for (let k = 0; k < seq.length - 1; k++) {
+      const v = o.via[k];
+      if (v == null) continue;
+      const linked = G.net.transfers.some(([x, y]) => G.active[x] && G.active[y] && [[x, y], [y, x]].some(([p, q]) =>
+        G.chipOf[G.nodeLine[p]] === seq[k] && G.chipOf[G.nodeLine[q]] === seq[k + 1] && (G.nodeCx[p] === v || G.nodeCx[q] === v)));
+      if (!linked) return `${name(v)} istasyonunda ${seq[k]} ile ${seq[k + 1]} arasında aktarma yok`;
+    }
+    const plain = { ban: o.ban, must: o.must, via: o.via };
+    if (o.through != null && search(G, a, b, seq, 0, plain)) return `bu rota ${name(o.through)} istasyonundan geçmiyor`;
+    if (o.via && search(G, a, b, seq, 0, { ban: o.ban, must: o.must })) return 'seçtiğin aktarma istasyonlarıyla bu rota kurulamıyor';
     return 'bu hat sırası iki istasyonu birbirine bağlamıyor';
   }
 
@@ -173,6 +206,7 @@ const Engine = (() => {
     G.net.complexes.forEach((c, i) => {
       if (!G.cxNodes[i].length) return;
       if (G.cxNodes[i].every(n => G.net.lines[G.nodeLine[n]].kind === 'ferry')) return;
+      if (opts.side && c.side !== opts.side) return;   // free mode: one side of the Bosphorus only
       cands.push(i);
     });
     let fallback = null;
@@ -209,13 +243,44 @@ const Engine = (() => {
     return out.sort((x, y) => x.opt.chips.length - y.opt.chips.length || x.opt.time - y.opt.time);
   }
 
-  /* Points for a feasible route before penalties: 100 within a minute of the fastest, then (fastest / yours)^2, in steps of 5.
-     A route 8 minutes slower on a 13-minute trip earns 40; on a 57-minute trip, 75. */
+  /* Routes within TOL minutes of the fastest count as the fastest: the time model is an estimate.
+     Points before penalties: 100 within TOL, then (fastest / (yours - TOL))^2, in steps of 5.
+     A route 8 minutes slower on a 13-minute trip earns 50; on a 57-minute trip, 85. */
+  const TOL = 3;
   function points(optTime, time) {
-    if (time <= optTime + 1.0001) return 100;
-    return Math.max(5, Math.round(100 * (optTime / time) ** 2 / 5) * 5);
+    if (time <= optTime + TOL + 1e-4) return 100;
+    return Math.max(5, Math.round(100 * (optTime / (time - TOL)) ** 2 / 5) * 5);
   }
 
-  return { build, search, best, fewest, explain, pickPuzzle, pickPuzzles, points, mulberry32, seedFrom, colors };
+  /* Impossible mode: add one rule to a puzzle (a banned line, a required line, or a station to pass).
+     The rule has to change the answer by at least 4 minutes and keep the trip reasonable. Returns a new puzzle or null. */
+  function constrain(G, rng, p, side) {
+    const shuffle = arr => { const x = arr.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+    const onSide = r => !side || r.legs.every(l => l.nodes.every(n => G.net.complexes[G.nodeCx[n]].side === side));
+    const fine = r => r && r.legs.every(l => new Set(l.nodes).size === l.nodes.length) && r.time - p.opt.time >= 4 && r.time - p.opt.time <= 25 && r.time <= 95 && r.chips.length <= 4 && r.groupRide.every(x => x >= 2) && onSide(r);
+    const open = G.chips.filter(c => G.chipLines[c].some(li => G.lineOpen[li]));
+    for (const type of shuffle(['ban', 'must', 'through'])) {
+      if (type === 'ban') for (const c of shuffle(p.opt.chips)) {
+        const rule = { ban: [c] }, r = search(G, p.a, p.b, null, 0, rule);
+        if (fine(r)) return { a: p.a, b: p.b, opt: r, trap: false, few: null, rule: { type, chip: c, ...rule } };
+      }
+      if (type === 'must') for (const c of shuffle(open.filter(c => !p.opt.chips.includes(c))).slice(0, 12)) {
+        const rule = { must: c }, r = search(G, p.a, p.b, null, 0, rule);
+        if (fine(r)) return { a: p.a, b: p.b, opt: r, trap: false, few: null, rule: { type, chip: c, ...rule } };
+      }
+      if (type === 'through') {
+        const pass = new Set(p.opt.legs.flatMap(l => l.nodes.map(n => G.nodeCx[n])));
+        const cands = G.net.complexes.map((c, i) => i).filter(i => i !== p.a && i !== p.b && !pass.has(i) && G.cxNodes[i].length &&
+          (!side || G.net.complexes[i].side === side) && !G.cxNodes[i].every(n => G.net.lines[G.nodeLine[n]].kind === 'ferry'));
+        for (const cx of shuffle(cands).slice(0, 40)) {
+          const rule = { through: cx }, r = search(G, p.a, p.b, null, 0, rule);
+          if (fine(r)) return { a: p.a, b: p.b, opt: r, trap: false, few: null, rule: { type, cx, ...rule } };
+        }
+      }
+    }
+    return null;
+  }
+
+  return { build, search, best, fewest, explain, pickPuzzle, pickPuzzles, points, constrain, TOL, mulberry32, seedFrom, colors };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
