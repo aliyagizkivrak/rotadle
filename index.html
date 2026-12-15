@@ -224,7 +224,10 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .dc h3{font-size:17px;margin:18px 0 6px;font-weight:600}
 .dc p,.dc li{font-size:16px;margin:0 0 8px}
 .dc ul{padding-left:20px;margin:0}
+.dc ul.how{margin:0 0 12px}
+.dc .ex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;color:var(--mute)}
 .dc .x{position:absolute;right:12px;top:12px}
+.dc:focus{outline:none}
 .small{font-size:13px;color:var(--mute)}
 .pt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:6px 0 4px;font-size:15px}
 .pt b{font-variant-numeric:tabular-nums;text-align:right}
@@ -237,29 +240,21 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .hist span{background:var(--okline);color:var(--ink);border-radius:6px;padding:2px 8px;text-align:right;font-weight:600;min-width:36px}
 </style>
 <div class="dlg" id="dlgHelp" role="dialog" aria-modal="true" aria-labelledby="hTitle">
-  <div class="dc">
+  <div class="dc" tabindex="-1">
     <button class="ib x" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="hTitle">Nasıl oynanır</h2>
-    <p>Her gün herkes aynı <b>5 turu</b> oynar. Her turda iki istasyon verilir; aralarındaki en hızlı yolculuğun hat sırasını bulmaya çalışırsın. Harita, tur bitene kadar hatları göstermez.</p>
-    <ul>
-      <li>Hatları bineceğin sırayla seç, örneğin M4 → Marmaray → M2. Aktarma istasyonlarını oyun kendisi bulur; başta ve sonda kısa bir yürüyüş serbest.</li>
-      <li><b>Çalışan her rota kabul edilir.</b> En hızlıya ne kadar yakınsa o kadar puan alır ve tur biter.</li>
-      <li><b>Bağlanmayan rota yanlıştır:</b> bir hak gider ve 15 puan düşer. Her turda 3 hakkın var.</li>
-      <li>Aynı rotayı ikinci kez denersen hak düşmez; başka bir rota denemen istenir.</li>
+    <p>Her gün <b>5 tur</b> var. Her turda iki istasyon arasındaki <b>en hızlı rotayı</b> bul.</p>
+    <ul class="how">
+      <li>Bineceğin hatları sırayla seç:<span class="ex" id="helpEx"></span></li>
+      <li>Rotan çalışıyorsa tur biter. En hızlıya ne kadar yakınsan o kadar puan alırsın.</li>
+      <li>Rota bağlanmıyorsa bir hakkın gider. Her turda <b>3 hakkın</b> var.</li>
     </ul>
-    <h3>Puanlama</h3>
-    <div class="pt"><b>100</b><span>en hızlı rota (1 dakikaya kadar fark)</span><b>75</b><span>57 dakikalık yolculukta 8 dakika yavaş</span><b>40</b><span>13 dakikalık yolculukta 8 dakika yavaş</span><b>−15</b><span>her yanlış rota</span><b>−10</b><span>her ipucu</span><b>0</b><span>3 yanlış, pes etme ya da atlama</span></div>
-    <p class="small">Daha yavaş bir rotanın puanı, (en hızlı süre ÷ senin süren)² × 100 ile hesaplanır. Günün en yüksek puanı 500.</p>
-    <h3>Unvanlar</h3>
-    <p>Günün sonunda toplam puanına göre bir unvan kazanırsın.</p>
-    <div class="pt" id="titleList"></div>
-    <h3>Süreler nasıl hesaplanıyor?</h3>
-    <p>Süre = araçta geçen süre + aktarma yürüyüşü + ortalama bekleme (sefer aralığının yarısı, ilk binişte de). Hafta içi gündüz, aksaklıksız bir gün varsayılır.</p>
-    <p class="small">Araç süreleri hatların yayımlanmış uçtan uca sürelerinden istasyonlar arası mesafeye göre dağıtıldı (Metro İstanbul, İETT, Şehir Hatları). Aktarma süreleri tahmini. İstasyon konumları ve hat geometrisi OpenStreetMap'ten, harita OpenFreeMap'ten. M12 hattı 19 Aralık 2026'da açılıyor ve o günden itibaren bulmacalarda yer alıyor.</p>
+    <p>Günün sonunda puanına göre Turist'ten Evliya Çelebi'ye kadar bir unvan kazanırsın.</p>
+    <button class="btn pri wide" data-close style="margin-top:8px">Oyna</button>
   </div>
 </div>
 <div class="dlg" id="dlgStats" role="dialog" aria-modal="true" aria-labelledby="sTitle">
-  <div class="dc">
+  <div class="dc" tabindex="-1">
     <button class="ib x" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="sTitle">İstatistikler</h2>
     <div id="statsBody"></div>
@@ -814,12 +809,11 @@ async function compare() {
     if (others < MIN_PLAYERS) { el().innerHTML = `<small>Bugün ${all} kişi oynadı. Karşılaştırma ${MIN_PLAYERS + (sent ? 1 : 0)} oyuncudan sonra görünecek.</small>`; return; }
     const below = hist.filter(h => h.score < mine).reduce((a, h) => a + h.n, 0);
     const p = Math.round(100 * below / others);
-    let acc = 0, med = 0; for (const h of hist) { acc += h.n; if (acc >= all / 2) { med = h.score; break; } }
     const above = hist.filter(h => h.score > mine).reduce((a, h) => a + h.n, 0);
     const head = above === 0 && mine > 0 ? '<p><b>Bugünün en yüksek puanı</b> senin.</p>'
       : p === 0 ? '<p>Bugün kimseyi geçemedin, yarın yeni turlar var.</p>'
       : `<p>Bugün oynayanların <b>%${p}'${pctSuffix(p)}</b> daha iyi yaptın.</p>`;
-    el().innerHTML = `${head}<small>${all} oyuncu · ortanca puan ${med}</small>${curveSVG(hist, mine)}`;
+    el().innerHTML = `${head}<small>${all} oyuncu</small>${curveSVG(hist, mine)}`;
   } catch (e) { if (el()) el().innerHTML = '<small>Karşılaştırma şu an yüklenemedi.</small>'; }
 }
 
@@ -861,7 +855,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- dialogs ---------- */
-function openDlg(id) { $(id).classList.add('on'); $(id).querySelector('[data-close]').focus(); }
+function openDlg(id) { $(id).classList.add('on'); $(id).querySelector('.dc').focus({ preventScroll: true }); }
 function closeDlg() { document.querySelectorAll('.dlg.on').forEach(d => d.classList.remove('on')); }
 document.querySelectorAll('.dlg').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) closeDlg(); }));
 $('btnHelp').onclick = () => openDlg('dlgHelp');
@@ -875,8 +869,7 @@ function renderStats() {
   const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
   const lastDays = ds.slice(-7);
   $('statsBody').innerHTML = `<div class="stats"><div><b>${ds.length}</b><span>oynanan gün</span></div><div><b>${avg}</b><span>ortalama puan</span></div><div><b>${scores.length ? Math.max(...scores) : 0}</b><span>en iyi</span></div><div><b>${streak}</b><span>seri</span></div></div>
-  ${lastDays.length ? `<h3>Son günler</h3><div class="hist">${lastDays.map(d => `<div>${trDate(d, { day: 'numeric', month: 'short' })}<span style="width:${Math.max(10, (store.days[d].score || 0) / 5)}%">${store.days[d].score || 0}</span><em title="${esc(titleOf(store.days[d].score || 0).n)}">${titleOf(store.days[d].score || 0).e}</em></div>`).join('')}</div>` : ''}
-  <p class="small" style="margin-top:14px">İstatistikler yalnızca bu tarayıcıda tutulur. Günün en yüksek puanı 500.</p>`;
+  ${lastDays.length ? `<h3>Son günler</h3><div class="hist">${lastDays.map(d => `<div>${trDate(d, { day: 'numeric', month: 'short' })}<span style="width:${Math.max(10, (store.days[d].score || 0) / 5)}%">${store.days[d].score || 0}</span><em title="${esc(titleOf(store.days[d].score || 0).n)}">${titleOf(store.days[d].score || 0).e}</em></div>`).join('')}</div>` : ''}`;
 }
 
 /* ---------- map ---------- */
@@ -1089,7 +1082,7 @@ function setSheet(down, refit = true) {
 })();
 
 /* ---------- start ---------- */
-$('titleList').innerHTML = TITLES.slice().reverse().map(t => `<b>${t.min}${t.min < 500 ? '+' : ''}</b><span>${t.e} ${esc(t.n)}</span>`).join('');
+$('helpEx').innerHTML = ['M4', 'Marmaray', 'M2'].map(c => chipHTML(c, 'sm')).join('<span aria-hidden="true">→</span>');
 initMap();
 newDaily();
 if (!store.seenHelp) { store.seenHelp = 1; save(); openDlg('dlgHelp'); }
