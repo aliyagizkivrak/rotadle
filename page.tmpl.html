@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rotadle İstanbul</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 42 42%22%3E%3Crect width=%2242%22 height=%2242%22 rx=%2211%22 fill=%22#22314d%22/%3E %3Cpath d=%22M7.5 21h27%22 stroke=%22#fff%22 stroke-width=%223.2%22 stroke-linecap=%22round%22/%3E %3Ccircle cx=%2221%22 cy=%2221%22 r=%228.6%22 fill=%22none%22 stroke=%22#d7943f%22 stroke-width=%226.2%22/%3E %3Cpath d=%22M19.6 12.6l1.4.35M26.1 14.7l.85 1.1M28.9 20.3l-.1 1.4M26.5 26.7l-1.1.85M20.4 29.3l-1.4-.2M14.5 26.9l-.75-1.2M13.1 19.9l.3-1.4M15.6 14.4l1.2-.65%22 stroke=%22#fff6e0%22 stroke-width=%221.25%22 stroke-linecap=%22round%22/%3E %3Ccircle cx=%226.5%22 cy=%2221%22 r=%223%22 fill=%22#fff%22/%3E %3Ccircle cx=%2235.5%22 cy=%2221%22 r=%222.7%22 fill=%22#22314d%22 stroke=%22#fff%22 stroke-width=%222.1%22/%3E%3C/svg%3E">
+<meta name="theme-color" content="#161618">
 <meta name="claude:search" content="Rotadle, a daily Istanbul public-transport puzzle in Turkish: five rounds a day, each giving two stations; the player picks the sequence of lines (metro, tram, Marmaray, Metrobüs, ferry), any working route is accepted and scored by how close it is to the fastest, wrong routes cost a try and points. A floating dark panel sits over a dark street map that shows only the start and end until the round ends. Similar to Umsteigen and GeoGuessr-style daily games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +14,7 @@
 <style>
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#161618;--panel:#232326;--panel2:#2c2c30;--rule:#38383d;--ink:#f3f3f5;--mute:#9c9ca5;--from:#5ee08a;--to:#ff7b7b;--ok:#3ccf74;--okbg:#1b2f24;--okline:#2b7a4b;--bad:#ff6b6b;--badbg:#33201f;--badline:#7d3a37;--mid:#f2c230;--midbg:#302a17;--midline:#7a6522;--btn:#e7e7ea;--btnink:#18181a}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Fira Sans",system-ui,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
@@ -49,6 +51,7 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .scroll{overflow-y:auto;overscroll-behavior:contain}
 .ph{display:flex;align-items:center;gap:10px;padding:18px 18px 14px 20px}
 .logo{width:42px;height:42px;flex:none}
+.grab{display:none}
 .name{margin-right:auto;line-height:1.15}
 .name b{display:block;font-size:21px;font-weight:600}
 .name small{display:block;font-size:12px;letter-spacing:.12em;color:var(--mute);white-space:nowrap}
@@ -70,8 +73,9 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .dots i.g{background:var(--ok)}.dots i.y{background:var(--mid)}.dots i.r{background:var(--bad)}
 </style>
 <aside class="panel" id="panel" aria-label="Bulmaca">
+  <button class="grab" id="grab" aria-label="Paneli aşağı indir" aria-expanded="true"><i></i></button>
   <header class="ph">
-    <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#c4661f"/><circle cx="21" cy="21" r="12.5" fill="#232326"/><path d="M10 21h22" stroke="#3f8fd8" stroke-width="5"/><path d="M21 10v22" stroke="#2fa35a" stroke-width="5"/><circle cx="21" cy="21" r="5" fill="#fff"/><circle cx="21" cy="21" r="2.2" fill="#232326"/></svg>
+    <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#22314d"/> <path d="M7.5 21h27" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/> <circle cx="21" cy="21" r="8.6" fill="none" stroke="#d7943f" stroke-width="6.2"/> <path d="M19.6 12.6l1.4.35M26.1 14.7l.85 1.1M28.9 20.3l-.1 1.4M26.5 26.7l-1.1.85M20.4 29.3l-1.4-.2M14.5 26.9l-.75-1.2M13.1 19.9l.3-1.4M15.6 14.4l1.2-.65" stroke="#fff6e0" stroke-width="1.25" stroke-linecap="round"/> <circle cx="6.5" cy="21" r="3" fill="#fff"/> <circle cx="35.5" cy="21" r="2.7" fill="#22314d" stroke="#fff" stroke-width="2.1"/></svg>
     <div class="name"><b>Rotadle</b><small id="sub">İSTANBUL</small></div>
     <button class="ib" id="btnHelp" aria-label="Nasıl oynanır" title="Nasıl oynanır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg></button>
     <button class="ib" id="btnStats" aria-label="İstatistikler" title="İstatistikler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
@@ -248,8 +252,15 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 
 <style>
 @media (max-width:760px){
-  .panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:62vh;border-radius:16px 16px 0 0;border-bottom:0}
-  .ph{padding:12px 14px 8px 16px}
+  .panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:62vh;border-radius:16px 16px 0 0;border-bottom:0;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  .panel.down{transform:translateY(calc(100% - var(--peek, 116px)))}
+  .panel.drag{transition:none}
+  .grab{display:block;width:100%;height:20px;flex:none;touch-action:none}
+  .grab i{display:block;width:40px;height:5px;margin:9px auto 0;border-radius:3px;background:#5a5a62}
+  .grab:focus-visible{outline-offset:-3px}
+  .ph,.dots{touch-action:none}
+  .ph{padding:2px 14px 8px 16px}
+  .bar{padding-bottom:max(12px, env(safe-area-inset-bottom))}
   .logo{width:34px;height:34px}
   .name b{font-size:18px}
   .badge{padding:4px 9px}.badge b{font-size:14px}.badge span{font-size:12px}
@@ -712,7 +723,7 @@ function legLine(l) {
 }
 function fitPad() {
   const p = $('panel').getBoundingClientRect(), W = innerWidth, H = innerHeight;
-  if (W <= 760) return { top: 90, left: 110, right: 110, bottom: Math.min(H * .7, p.height) + 50 };
+  if (W <= 760) return { top: 90, left: 110, right: 110, bottom: (sheet.down ? peekH() : Math.min(H * .7, $('panel').offsetHeight)) + 50 };
   return { top: 120, bottom: 90, left: Math.min(W * .6, p.right) + 90, right: Math.max(90, Math.min(190, W * .12)) };
 }
 let lastFit = null;
@@ -761,7 +772,63 @@ function drawMap(fit) {
   map.getSource('stops').setData({ type: 'FeatureCollection', features: stops });
   if (fit) fitTo(pts, view === 'round' && R().st === 'play' ? 12.5 : 14, view !== 'round' || R().st !== 'play');
 }
-addEventListener('resize', () => { if (lastFit) fitTo(lastFit[0], lastFit[1], false); });
+addEventListener('resize', () => { setSheet(sheet.down, false); if (lastFit) fitTo(lastFit[0], lastFit[1], false); });
+
+/* ---------- mobile bottom sheet: drag the panel down to see the map ---------- */
+const sheet = { down: false };
+const isMobile = () => innerWidth <= 760;
+const peekH = () => Math.round($('dots').getBoundingClientRect().bottom - $('panel').getBoundingClientRect().top + 2);
+function setSheet(down, refit = true) {
+  const p = $('panel');
+  sheet.down = !!down && isMobile();
+  p.style.setProperty('--peek', peekH() + 'px');
+  p.classList.toggle('down', sheet.down);
+  $('grab').setAttribute('aria-expanded', String(!sheet.down));
+  $('grab').setAttribute('aria-label', sheet.down ? 'Paneli yukarı çek' : 'Paneli aşağı indir');
+  if (refit && lastFit) setTimeout(() => fitTo(lastFit[0], lastFit[1], true), 40);
+}
+(() => {
+  const p = $('panel');
+  let drag = null, eatClick = false;
+  $('grab').onclick = () => setSheet(!sheet.down);
+  p.addEventListener('touchstart', e => {
+    if (!isMobile() || e.touches.length !== 1) { drag = null; return; }
+    const t = e.touches[0];
+    drag = { y0: t.clientY, x0: t.clientX, t0: performance.now(), on: false, inScroll: $('scroll').contains(e.target), base: sheet.down ? p.offsetHeight - peekH() : 0, off: 0 };
+  }, { passive: true });
+  p.addEventListener('touchmove', e => {
+    if (!drag) return;
+    const t = e.touches[0], dy = t.clientY - drag.y0, dx = t.clientX - drag.x0;
+    if (!drag.on) {
+      if (Math.abs(dy) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy)) { drag = null; return; }
+      // inside the scrolling content, only a downward pull from the very top moves the sheet
+      if (drag.inScroll && !sheet.down && (dy < 0 || $('scroll').scrollTop > 0)) { drag = null; return; }
+      drag.on = true; drag.y0 = t.clientY; drag.t0 = performance.now();
+      p.classList.add('drag');
+    }
+    if (e.cancelable) e.preventDefault();
+    let off = drag.base + (t.clientY - drag.y0);
+    if (off < 0) off /= 4;
+    drag.off = Math.min(p.offsetHeight - peekH(), off);
+    p.style.transform = `translateY(${drag.off}px)`;
+  }, { passive: false });
+  const end = () => {
+    const d = drag; drag = null;
+    if (!d || !d.on) return;
+    p.classList.remove('drag'); p.style.transform = '';
+    const moved = d.off - d.base, v = moved / Math.max(1, performance.now() - d.t0);
+    eatClick = true; setTimeout(() => { eatClick = false; }, 400);
+    setSheet(sheet.down ? !(moved < -40 || v < -0.35) : (moved > 60 || v > 0.35));
+  };
+  p.addEventListener('touchend', end);
+  p.addEventListener('touchcancel', end);
+  // after a drag, swallow the click; when collapsed, a tap on the visible strip opens it
+  p.addEventListener('click', e => {
+    if (eatClick) { e.stopPropagation(); e.preventDefault(); eatClick = false; return; }
+    if (sheet.down && !e.target.closest('button')) setSheet(false);
+  }, true);
+})();
 
 /* ---------- start ---------- */
 initMap();
