@@ -6,7 +6,7 @@
 
 *A daily Istanbul public-transport puzzle: guess the sequence of lines (metro, tram, Marmaray, Metrobüs, ferry) for the fastest trip between two stations, in three tries.*
 
-**Oyna:** https://KULLANICI_ADIN.github.io/rotadle/ <!-- GitHub Pages açılınca kendi adresinle değiştir -->
+**Oyna:** https://aliyagizkivrak.github.io/rotadle/
 
 ## Nasıl oynanır
 

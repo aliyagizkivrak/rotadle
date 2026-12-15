@@ -154,6 +154,18 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .sum h2{font-size:15px;font-weight:500;color:var(--mute);margin:6px 0 2px}
 .big{font-size:52px;font-weight:700;line-height:1}
 .big small{font-size:22px;color:var(--mute);font-weight:500}
+.ttl{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 12px;align-items:center;margin:14px 0 0;padding:12px 14px;background:#1d1d20;border:1px solid var(--rule);border-radius:12px;animation:pop .55s cubic-bezier(.2,.9,.3,1.25)}
+.te{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:26px;line-height:1;background:var(--panel2)}
+.ttl small{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--mute)}
+.ttl b{display:block;font-size:21px;font-weight:700;line-height:1.2}
+.ttl p{margin:2px 0 0;font-size:14px;color:var(--mute);line-height:1.35}
+.lad{grid-column:1/-1;display:flex;gap:4px;margin:12px 0 0}
+.lad i{flex:1;height:5px;border-radius:3px;background:var(--rule)}
+.lad i.on{background:var(--mid);opacity:.55}
+.lad i.cur{opacity:1}
+.nx{grid-column:1/-1;font-size:13px;color:var(--mute);margin:6px 0 0}
+.nx b{display:inline;font-size:13px;font-weight:600;color:var(--ink)}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
 .rl{list-style:none;padding:0;margin:16px 0}
 .rl li{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--rule)}
 .rl li>i{align-self:stretch;border-radius:3px;background:var(--c)}
@@ -220,7 +232,8 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .stats b{display:block;font-size:30px;font-weight:600}
 .stats span{font-size:13px;color:var(--mute)}
 .hist{display:grid;gap:6px;margin-top:8px}
-.hist div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.hist div{display:grid;grid-template-columns:70px minmax(0,1fr) 22px;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.hist em{font-style:normal;text-align:center}
 .hist span{background:var(--okline);color:var(--ink);border-radius:6px;padding:2px 8px;text-align:right;font-weight:600;min-width:36px}
 </style>
 <div class="dlg" id="dlgHelp" role="dialog" aria-modal="true" aria-labelledby="hTitle">
@@ -237,6 +250,9 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
     <h3>Puanlama</h3>
     <div class="pt"><b>100</b><span>en hızlı rota (1 dakikaya kadar fark)</span><b>75</b><span>57 dakikalık yolculukta 8 dakika yavaş</span><b>40</b><span>13 dakikalık yolculukta 8 dakika yavaş</span><b>−15</b><span>her yanlış rota</span><b>−10</b><span>her ipucu</span><b>0</b><span>3 yanlış, pes etme ya da atlama</span></div>
     <p class="small">Daha yavaş bir rotanın puanı, (en hızlı süre ÷ senin süren)² × 100 ile hesaplanır. Günün en yüksek puanı 500.</p>
+    <h3>Unvanlar</h3>
+    <p>Günün sonunda toplam puanına göre bir unvan kazanırsın.</p>
+    <div class="pt" id="titleList"></div>
     <h3>Süreler nasıl hesaplanıyor?</h3>
     <p>Süre = araçta geçen süre + aktarma yürüyüşü + ortalama bekleme (sefer aralığının yarısı, ilk binişte de). Hafta içi gündüz, aksaklıksız bir gün varsayılır.</p>
     <p class="small">Araç süreleri hatların yayımlanmış uçtan uca sürelerinden istasyonlar arası mesafeye göre dağıtıldı (Metro İstanbul, İETT, Şehir Hatları). Aktarma süreleri tahmini. İstasyon konumları ve hat geometrisi OpenStreetMap'ten, harita OpenFreeMap'ten. M12 hattı 19 Aralık 2026'da açılıyor ve o günden itibaren bulmacalarda yer alıyor.</p>
@@ -471,10 +487,31 @@ function renderResult() {
   $('bNext').onclick = next;
   requestAnimationFrame(() => $('bNext').focus({ preventScroll: true }));
 }
+/* ---------- end-of-day titles ---------- */
+const TITLES = [
+  { min: 0, n: 'Turist', e: '🧳', d: "İstanbul'a hoş geldin! Yarın haritaya biraz daha dikkatli bak." },
+  { min: 75, n: 'Kayıp Yolcu', e: '🗺️', d: 'Bir yerlere vardın ama epey dolaşarak.' },
+  { min: 175, n: 'Aktarmacı', e: '🚇', d: 'Hatları tanıyorsun; en kısa aktarmalar biraz daha pratik ister.' },
+  { min: 275, n: 'Vapur Müdavimi', e: '⛴️', d: 'Şehri iyi biliyorsun, birkaç kestirme kaçtı.' },
+  { min: 375, n: 'Şehir Kurdu', e: '🐺', d: "İstanbul'un altını üstünü biliyorsun." },
+  { min: 450, n: 'Seyyah', e: '🧭', d: 'Neredeyse kusursuz; rotalar sende.' },
+  { min: 500, n: 'Evliya Çelebi', e: '📜', d: 'Kusursuz! Bu gün seyahatnameye yazılır.' },
+];
+const titleIdx = s => TITLES.reduce((k, x, i) => s >= x.min ? i : k, 0);
+const titleOf = s => TITLES[titleIdx(s)];
+function titleCard(score) {
+  const i = titleIdx(score), t = TITLES[i], nx = TITLES[i + 1];
+  return `<div class="ttl"><span class="te" aria-hidden="true">${t.e}</span><div><small>UNVANIN</small><b>${esc(t.n)}</b><p>${esc(t.d)}</p></div>
+    <div class="lad" aria-hidden="true">${TITLES.map((x, k) => `<i class="${k <= i ? 'on' : ''}${k === i ? ' cur' : ''}" title="${esc(x.n)}"></i>`).join('')}</div>
+    <p class="nx">${nx ? `Sonraki unvan: <b>${esc(nx.n)}</b> (${nx.min - score} puan daha)` : 'En yüksek unvana ulaştın!'}</p></div>`;
+}
+// Link added to shared results, only on a real public address (not in previews or on localhost).
+const shareURL = () => /^https?:$/.test(location.protocol) && !/claude|anthropic|usercontent|localhost|^127\.|^0\.|^\[/.test(location.hostname) ? (location.origin + location.pathname).replace(/index\.html$/, '') : '';
 function shareText() {
   const head = mode === 'daily' ? `Rotadle İstanbul #${dayNo(dateStr)}` : 'Rotadle İstanbul (serbest)';
   const sq = { g: '🟩', y: '🟨', r: '🟥' };
-  return `${head} · ${total()}/${ROUNDS * 100}\n${rounds.map((rd, i) => sq[roundClass(rd, puzzles[i])] || '⬜').join('')}\n${rounds.map((rd, i) => roundPts(rd, puzzles[i])).join(' · ')}`;
+  const t = titleOf(total()), url = shareURL();
+  return `${head} · ${total()}/${ROUNDS * 100}\n${t.e} ${t.n}\n${rounds.map((rd, i) => sq[roundClass(rd, puzzles[i])] || '⬜').join('')}\n${rounds.map((rd, i) => roundPts(rd, puzzles[i])).join(' · ')}${url ? '\n' + url : ''}`;
 }
 let cdTimer = null;
 function renderSummary() {
@@ -485,7 +522,7 @@ function renderSummary() {
     const how = rd.st === 'won' ? `${rd.att[rd.att.length - 1].chips.join(' → ')} · ${Math.round(rd.route.time)} dk${fastest(rd, pz) ? '' : ` (en hızlı ${Math.round(pz.opt.time)} dk)`}` : `Cevap: ${pz.opt.chips.join(' → ')} · ${Math.round(pz.opt.time)} dk`;
     return `<li style="--c:${col[c]}"><i></i><div><b>${esc(cxName(pz.a))} → ${esc(cxName(pz.b))}</b><small>${esc(how)}</small></div><span class="p">${roundPts(rd, pz)}</span></li>`;
   }).join('');
-  $('summary').innerHTML = `<div class="sum"><h2>${mode === 'daily' ? `Günün sonucu · ${trDate(dateStr)}` : 'Serbest oyun sonucu'}</h2><div class="big">${total()}<small> / ${ROUNDS * 100}</small></div>${mode === 'daily' && SCORES.url ? '<div class="cmp" id="cmp"><small>Diğer oyuncularla karşılaştırılıyor…</small></div>' : ''}<ol class="rl">${rows}</ol>
+  $('summary').innerHTML = `<div class="sum"><h2>${mode === 'daily' ? `Günün sonucu · ${trDate(dateStr)}` : 'Serbest oyun sonucu'}</h2><div class="big">${total()}<small> / ${ROUNDS * 100}</small></div>${titleCard(total())}${mode === 'daily' && SCORES.url ? '<div class="cmp" id="cmp"><small>Diğer oyuncularla karşılaştırılıyor…</small></div>' : ''}<ol class="rl">${rows}</ol>
     <div style="display:flex;gap:8px"><button class="btn pri grow" id="bShare">Sonucu kopyala</button><button class="btn grow" id="bAgain">${mode === 'daily' ? 'Serbest oyna' : 'Yeniden oyna'}</button></div>
     <div id="cpWrap"></div>${mode === 'daily' ? '<p class="cd" id="cd"></p>' : ''}</div>`;
   $('bShare').onclick = async () => {
@@ -617,7 +654,7 @@ function renderStats() {
   const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
   const lastDays = ds.slice(-7);
   $('statsBody').innerHTML = `<div class="stats"><div><b>${ds.length}</b><span>oynanan gün</span></div><div><b>${avg}</b><span>ortalama puan</span></div><div><b>${scores.length ? Math.max(...scores) : 0}</b><span>en iyi</span></div><div><b>${streak}</b><span>seri</span></div></div>
-  ${lastDays.length ? `<h3>Son günler</h3><div class="hist">${lastDays.map(d => `<div>${trDate(d, { day: 'numeric', month: 'short' })}<span style="width:${Math.max(10, (store.days[d].score || 0) / 5)}%">${store.days[d].score || 0}</span></div>`).join('')}</div>` : ''}
+  ${lastDays.length ? `<h3>Son günler</h3><div class="hist">${lastDays.map(d => `<div>${trDate(d, { day: 'numeric', month: 'short' })}<span style="width:${Math.max(10, (store.days[d].score || 0) / 5)}%">${store.days[d].score || 0}</span><em title="${esc(titleOf(store.days[d].score || 0).n)}">${titleOf(store.days[d].score || 0).e}</em></div>`).join('')}</div>` : ''}
   <p class="small" style="margin-top:14px">İstatistikler yalnızca bu tarayıcıda tutulur. Günün en yüksek puanı 500.</p>`;
 }
 
@@ -831,6 +868,7 @@ function setSheet(down, refit = true) {
 })();
 
 /* ---------- start ---------- */
+$('titleList').innerHTML = TITLES.slice().reverse().map(t => `<b>${t.min}${t.min < 500 ? '+' : ''}</b><span>${t.e} ${esc(t.n)}</span>`).join('');
 initMap();
 newDaily();
 if (!store.seenHelp) { store.seenHelp = 1; save(); openDlg('dlgHelp'); }
