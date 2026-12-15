@@ -1,0 +1,22 @@
+# Ham veri indirmeleri (build_data.py girdileri)
+ext/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# Editör ve işletim sistemi
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Geçici çıktılar
+*.zip
+*.png
+*.log

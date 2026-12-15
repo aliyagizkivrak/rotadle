@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rotadle İstanbul</title>
+<meta name="claude:search" content="Rotadle, a daily Istanbul public-transport puzzle in Turkish: two stations are given and the player picks the sequence of lines (metro, tram, Marmaray, Metrobüs, ferry) for the fastest trip, with three tries, colour feedback per line, hints and a five-round free mode. A floating dark panel sits over a dark street map that shows only the start and end until the route is revealed. Similar to Umsteigen and Wordle-style transit games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#161618;--panel:#232326;--panel2:#2c2c30;--rule:#38383d;--ink:#f3f3f5;--mute:#9c9ca5;--dim:#6c6c74;--from:#5ee08a;--to:#ff7b7b;--ok:#3ccf74;--okbg:#1b2f24;--okline:#2b7a4b;--bad:#ff6b6b;--badbg:#33201f;--badline:#7d3a37;--mid:#f2c230;--no:#55555c;--btn:#e7e7ea;--btnink:#18181a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Fira Sans",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+#map{position:fixed;inset:0;background:var(--bg)}
+#map.nomap::after{content:"Harita yüklenemedi; oyun haritasız da oynanabilir.";position:absolute;right:24px;bottom:24px;color:var(--mute);font-size:14px}
+.maplibregl-ctrl-group{background:#2a2a2e!important;border-radius:10px!important;box-shadow:0 2px 8px #0008!important}
+.maplibregl-ctrl-group button{width:40px!important;height:40px!important}
+.maplibregl-ctrl-group button+button{border-top:1px solid #3a3a3f!important}
+.maplibregl-ctrl-icon{filter:invert(1)}
+.maplibregl-ctrl-attrib{background:#232326cc!important;color:var(--mute)!important;font-size:11px}
+.maplibregl-ctrl-attrib a{color:var(--mute)!important}
+.maplibregl-ctrl-attrib-button{filter:invert(1)}
+.mk{position:relative;width:0;height:0;pointer-events:none}
+.mk i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;border:3px solid #fff;background:#1c1c1f}
+.mk .tag{position:absolute;bottom:20px;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;background:#2a2a2e;border:1px solid #4a4a50;border-radius:7px;padding:5px 12px;font-weight:600;font-size:16px;box-shadow:0 2px 8px #0009}
+.mk .tag svg{width:18px;height:18px}
+.mk b,.tx b{position:absolute;top:16px;left:0;transform:translateX(-50%);white-space:nowrap;font-weight:500;font-size:16px;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000,0 0 10px #000}
+.tx b{top:10px;font-size:14px}
+.maplibregl-marker.mk,.maplibregl-marker.tx{z-index:3}
+.maplibregl-marker.dl{z-index:1}
+.dl{pointer-events:none;transform:translate(-50%,-50%);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#5f5f67;white-space:nowrap}
+.lo .dl{display:none}
+</style>
+<div id="map" role="img" aria-label="İstanbul haritası: başlangıç ve varış istasyonları"></div>
+
+<style>
+.panel{position:fixed;left:24px;top:20px;width:min(392px,calc(100vw - 48px));max-height:calc(100vh - 40px);background:var(--panel);border:1px solid var(--rule);border-radius:16px;box-shadow:0 10px 40px #000a;display:flex;flex-direction:column;z-index:2}
+.scroll{overflow-y:auto;overscroll-behavior:contain}
+.ph{display:flex;align-items:center;gap:10px;padding:18px 18px 14px 20px}
+.logo{width:42px;height:42px;flex:none}
+.name{margin-right:auto;line-height:1.15}
+.name b{display:block;font-size:21px;font-weight:600}
+.name small{display:block;font-size:12px;letter-spacing:.16em;color:var(--mute)}
+.ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}
+.ib:hover{background:var(--panel2);color:var(--ink)}
+.ib svg{width:21px;height:21px}
+.badge{background:var(--panel2);border-radius:10px;padding:6px 12px;text-align:center;line-height:1.2;white-space:nowrap}
+.badge b{display:block;font-size:16px;font-weight:600}
+.badge span{font-size:13px;color:var(--mute)}
+.sec{padding:0 20px 16px}
+.lbl{font-size:13px;font-weight:600;letter-spacing:.02em}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-bottom:1px solid var(--rule)}
+.trip .st{font-size:26px;font-weight:600;line-height:1.15;margin:2px 0 8px}
+.trip .alt{font-size:13px;color:var(--mute);margin:-6px 0 8px}
+.yaka{grid-column:2;grid-row:1/5;text-align:right;padding-top:2px}
+.yaka .lbl{color:var(--mute)}
+.yb{display:flex;gap:4px;justify-content:flex-end;align-items:center;margin-top:4px;color:var(--mute);font-size:13px}
+.yb span{min-width:40px;height:40px;padding:0 8px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff}
+</style>
+<aside class="panel" id="panel" aria-label="Bulmaca">
+  <header class="ph">
+    <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#c4661f"/><circle cx="21" cy="21" r="12.5" fill="#232326"/><path d="M10 21h22" stroke="#3f8fd8" stroke-width="5"/><path d="M21 10v22" stroke="#2fa35a" stroke-width="5"/><circle cx="21" cy="21" r="5" fill="#fff"/><circle cx="21" cy="21" r="2.2" fill="#232326"/></svg>
+    <div class="name"><b>Rotadle</b><small>İSTANBUL</small></div>
+    <button class="ib" id="btnHelp" aria-label="Nasıl oynanır" title="Nasıl oynanır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg></button>
+    <button class="ib" id="btnStats" aria-label="İstatistikler" title="İstatistikler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
+    <button class="ib" id="btnMode" aria-label="Serbest moda geç" title="Serbest moda geç"></button>
+    <div class="badge" id="badge"><b>…</b><span></span></div>
+  </header>
+  <div class="scroll" id="scroll">
+    <section class="sec trip">
+      <span class="lbl" style="color:var(--from)">NEREDEN</span>
+      <div class="st" id="fromName">…</div>
+      <span class="lbl" style="color:var(--to)">NEREYE</span>
+      <div class="st" id="toName">…</div>
+      <div class="yaka"><span class="lbl">YAKA</span><div class="yb" id="yaka"></div></div>
+    </section>
+
+<style>
+.rh{display:flex;justify-content:space-between;align-items:baseline;padding-top:18px;margin-bottom:10px}
+.rh b{font-size:18px;font-weight:600}
+.rh span{color:var(--mute);font-size:16px}
+.box{min-height:60px;border:1.5px solid var(--rule);border-radius:12px;padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;background:#1d1d20}
+.box .ph2{color:var(--mute);padding-left:6px}
+.box.ok{border-color:var(--ok);border-width:2px}
+.box.bad{border-color:var(--bad)}
+.n{color:var(--mute);font-size:14px;margin-right:-3px}
+.chip{display:inline-grid;place-items:center;min-width:46px;height:38px;padding:0 9px;border-radius:4px;font-weight:700;font-size:19px;line-height:1;letter-spacing:-.01em}
+.chip.pill{border-radius:99px;padding:0 13px}
+.chip.sm{min-width:36px;height:28px;font-size:14px;padding:0 6px}
+.chip.sm.pill{padding:0 9px}
+.msg{min-height:20px;margin-top:8px;font-size:14px;color:var(--bad);font-weight:500}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.gl{display:grid;gap:9px;margin-top:6px}
+.g{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.g .w{position:relative;display:inline-grid}
+.g .w::after{content:"";position:absolute;left:2px;right:2px;bottom:-5px;height:3px;border-radius:2px;background:var(--c)}
+.g .t{margin-left:auto;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.g .t b{color:var(--ink);font-weight:600}
+.hint{font-size:14px;background:var(--panel2);border-radius:10px;padding:8px 12px;margin-top:8px;display:flex;gap:8px;align-items:center}
+.hint svg{width:16px;height:16px;flex:none;color:var(--mid)}
+</style>
+    <section class="sec">
+      <div class="rh"><b>Rotan</b><span id="tries">3 hak kaldı</span></div>
+      <div class="box" id="seq"></div>
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+      <div class="gl" id="guesses"></div>
+      <div id="hints"></div>
+    </section>
+
+<style>
+.card{border:1.5px solid var(--okline);background:var(--okbg);border-radius:14px;padding:14px 16px 10px;margin:0 20px 16px}
+.card.bad{border-color:var(--badline);background:var(--badbg)}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.ch b{color:var(--ok);font-weight:600;font-size:17px;line-height:1.3}
+.card.bad .ch b{color:var(--bad)}
+.ch span{color:var(--mute);white-space:nowrap}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px}
+.tl .a{display:flex;flex-direction:column;align-items:center}
+.tl .a i{width:16px;height:16px;border:2.5px solid #c9c9cf;border-radius:50%;margin-top:4px;flex:none}
+.tl .a span{flex:1;width:4px;background:var(--c);margin:-1px 0}
+.tl .s{font-weight:600;font-size:17px;padding:1px 0 6px}
+.tl .s small{font-weight:400;font-size:14px;color:var(--mute);margin-left:6px;text-decoration:underline dotted;text-underline-offset:3px}
+.tl .l{display:flex;align-items:center;gap:10px;padding:6px 0 10px;color:var(--mute);font-size:15px}
+.tl .l .chip{font-size:17px;height:34px}
+.trap{font-size:14px;color:var(--mute);border-top:1px solid #ffffff18;margin-top:6px;padding-top:9px}
+.after{padding:0 20px 18px}
+.cd{font-size:14px;color:var(--mute);margin:10px 0 0;font-variant-numeric:tabular-nums;text-align:center}
+.cp{width:100%;font:14px/1.4 "Fira Sans",system-ui;border-radius:10px;padding:8px;border:1.5px solid var(--rule);background:#1d1d20;color:var(--ink);margin-top:8px}
+</style>
+    <div id="result" hidden></div>
+
+<style>
+.pal{border-top:1px solid var(--rule);padding-top:16px}
+.pal h3{font-size:18px;font-weight:600;margin:0 0 10px}
+.pal .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pal .chip{transition:transform .1s}
+.pal .chip:hover:not(:disabled){transform:translateY(-2px)}
+.pal .chip:disabled{opacity:.25;cursor:not-allowed}
+.pal .soon{position:relative}
+.pal .soon small{position:absolute;bottom:-8px;right:-6px;font-size:10px;font-weight:600;background:#e7e7ea;color:#18181a;padding:0 4px;border-radius:4px;letter-spacing:0}
+</style>
+    <section class="sec pal" id="pal"><h3>Hatlar</h3><div id="palette"></div></section>
+  </div>
+
+<style>
+.bar{display:flex;gap:8px;padding:14px 20px 16px;border-top:1px solid var(--rule)}
+.btn{min-height:52px;border-radius:10px;border:1.5px solid var(--rule);display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;font-weight:500;font-size:17px}
+.btn:hover:not(:disabled){background:var(--panel2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:20px;height:20px;flex:none}
+.btn.sq{width:56px;padding:0;flex-direction:column;gap:0;font-size:12px;line-height:1}
+.btn.grow{flex:1}
+.btn.pri{background:var(--btn);border-color:var(--btn);color:var(--btnink);font-weight:600}
+.btn.pri:hover:not(:disabled){background:#fff}
+.btn.pri:disabled{background:#5a5a60;border-color:#5a5a60;color:#c8c8cc;opacity:1}
+</style>
+  <footer class="bar" id="bar">
+    <button class="btn sq" id="bHint" title="İpucu al (−10 puan)" aria-label="İpucu al, eksi 10 puan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>−10</button>
+    <button class="btn sq" id="bGive" title="Cevabı göster" aria-label="Cevabı göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="btn grow" id="bSkip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 5l10 7-10 7z"/><path d="M19 5v14" stroke-linecap="round"/></svg>Atla</button>
+    <button class="btn grow pri" id="bCheck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Kontrol et</button>
+  </footer>
+</aside>
+
+<style>
+.dlg{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:10}
+.dlg.on{display:grid}
+.dc{background:var(--panel);border:1px solid var(--rule);border-radius:16px;max-width:540px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:22px 24px;position:relative}
+.dc h2{font-size:26px;line-height:1.1;margin:0 0 12px;font-weight:600}
+.dc h3{font-size:17px;margin:18px 0 6px;font-weight:600}
+.dc p,.dc li{font-size:16px;margin:0 0 8px}
+.dc ul{padding-left:20px;margin:0}
+.dc .x{position:absolute;right:12px;top:12px}
+.ex{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0 12px}
+.small{font-size:13px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.stats b{display:block;font-size:30px;font-weight:600}
+.stats span{font-size:13px;color:var(--mute)}
+.dist{display:grid;gap:6px;margin-top:8px}
+.dist div{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.dist span{background:var(--no);border-radius:6px;padding:2px 8px;text-align:right;font-weight:600;min-width:28px}
+.dist span.hi{background:var(--ok);color:#0d1a12}
+</style>
+<div class="dlg" id="dlgHelp" role="dialog" aria-modal="true" aria-labelledby="hTitle">
+  <div class="dc">
+    <button class="ib x" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="hTitle">Nasıl oynanır</h2>
+    <p>Her gün herkes aynı iki istasyonu görür. Görevin, aralarındaki <b>en hızlı</b> yolculuğun hat sırasını bulmak. Üç hakkın var; harita rotayı sen bulana kadar hatları göstermez.</p>
+    <div class="ex g" id="exRow"></div>
+    <ul>
+      <li>Hatları bineceğin sırayla seç. Aktarma istasyonlarını oyun kendisi bulur; başta ve sonda kısa bir yürüyüş serbest.</li>
+      <li>Her tahminden sonra rotanın süresini ve en hızlıya göre farkını görürsün.</li>
+      <li><b style="color:var(--ok)">Yeşil</b>: hat doğru sırada. <b style="color:var(--mid)">Sarı</b>: hat rotada var ama başka sırada. <b style="color:var(--mute)">Gri</b>: hat rotada yok.</li>
+      <li>En hızlıdan en fazla 1 dakika yavaş olan rota da doğru sayılır.</li>
+      <li>Puan: ilk denemede 100, ikincide 70, üçüncüde 40. Her ipucu 10 puan götürür.</li>
+    </ul>
+    <h3>Süreler nasıl hesaplanıyor?</h3>
+    <p>Süre = araçta geçen süre + aktarma yürüyüşü + ortalama bekleme (sefer aralığının yarısı, ilk binişte de). Hafta içi gündüz, aksaklıksız bir gün varsayılır.</p>
+    <p class="small">Araç süreleri hatların yayımlanmış uçtan uca sürelerinden istasyonlar arası mesafeye göre dağıtıldı (Metro İstanbul, İETT, Şehir Hatları). Aktarma süreleri tahmini. İstasyon konumları ve hat geometrisi OpenStreetMap'ten, harita OpenFreeMap'ten. M12 hattı 19 Aralık 2026'da açılıyor ve o günden itibaren bulmacalarda yer alıyor.</p>
+  </div>
+</div>
+<div class="dlg" id="dlgStats" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="dc">
+    <button class="ib x" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="sTitle">İstatistikler</h2>
+    <div id="statsBody"></div>
+  </div>
+</div>
+
+<style>
+@media (max-width:760px){
+  .panel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:62vh;border-radius:16px 16px 0 0;border-bottom:0}
+  .ph{padding:12px 14px 8px 16px}
+  .logo{width:34px;height:34px}
+  .name b{font-size:18px}
+  .badge{padding:4px 9px}.badge b{font-size:14px}.badge span{font-size:12px}
+  .sec{padding:0 16px 12px}
+  .trip .st{font-size:21px;margin-bottom:6px}
+  .card{margin:0 16px 12px}
+  .bar{padding:10px 16px 12px}
+  .btn{min-height:46px;font-size:16px}
+  .chip{height:36px;min-width:42px;font-size:17px}
+}
+</style>
+
+<script type="application/json" id="net">__NET__</script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+__ENGINE__
+</script>
+<script>
+{
+const net = JSON.parse(document.getElementById('net').textContent);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const EPOCH = '2026-12-15';
+const KEY = 'rotadle-v1', OLD_KEY = 'aktarma-ist-v1';
+const SEED = 'aktarma-ist'; // DEĞİŞTİRME: bütün günlük bulmacalar değişir
+const PTS = [100, 70, 40];
+
+/* ---------- dates ---------- */
+const pad = n => String(n).padStart(2, '0');
+const localDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = localDate(new Date());
+const dayNo = ds => Math.round((new Date(ds + 'T12:00:00') - new Date(EPOCH + 'T12:00:00')) / 864e5) + 1;
+const trDate = (ds, o = { day: 'numeric', month: 'long' }) => new Date(ds + 'T12:00:00').toLocaleDateString('tr-TR', o);
+
+/* ---------- storage ---------- */
+let store = { days: {} };
+try { const s = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); if (s && s.days) store = s; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+
+/* ---------- chips ---------- */
+const lum = hex => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+const chipColor = {}, chipKind = {};
+net.lines.forEach(l => { if (!chipColor[l.label]) { chipColor[l.label] = l.color; chipKind[l.label] = l.kind; } });
+const textOn = hex => 1.05 / (lum(hex) + .05) >= 3 ? '#fff' : '#141414';
+const isPill = c => ['marmaray', 'metrobus', 'ferry'].includes(chipKind[c]);
+const chipStyle = c => `background:${chipColor[c]};color:${textOn(chipColor[c])}`;
+const chipHTML = (c, cls = '') => `<span class="chip ${isPill(c) ? 'pill' : ''} ${cls}" style="${chipStyle(c)}">${esc(c)}</span>`;
+const ROWS = [['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M11', 'M12'], ['T1', 'T4', 'T5', 'F1', 'F2', 'F4'], ['Marmaray', 'Metrobüs', 'Vapur']];
+const FB = { g: 'var(--ok)', y: 'var(--mid)', x: 'var(--no)' };
+const ICON = {
+  free: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c1.3 0 2.3-.4 3.1-1.2M13.4 8.2c.8-.8 1.8-1.2 3.1-1.2H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
+  daily: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  start: '<svg viewBox="0 0 24 24"><path d="M6 21V4" stroke="#ddd" stroke-width="2" stroke-linecap="round"/><path d="M6 4h12l-3 4 3 4H6z" fill="#e5383b"/></svg>',
+  end: '<svg viewBox="0 0 24 24"><path d="M5 21V4" stroke="#ddd" stroke-width="2" stroke-linecap="round"/><path d="M5 4h14v9H5z" fill="#fff"/><path d="M5 4h3.5v3H5zM12 4h3.5v3H12zM8.5 7H12v3H8.5zM15.5 7H19v3h-3.5zM5 10h3.5v3H5zM12 10h3.5v3H12z" fill="#111"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
+};
+
+/* ---------- names ---------- */
+const cxChips = (G, i) => { const out = []; G.cxNodes[i].forEach(n => { const c = G.chipOf[G.nodeLine[n]]; if (!out.includes(c)) out.push(c); }); return out; };
+const nodeName = n => net.nodes[n][0];
+
+/* ---------- state ---------- */
+let mode = 'daily', G, P, dateStr, seq = [], guesses = [], hintsUsed = 0, done = false, won = false;
+let free = { round: 1, total: 0 };
+
+function newDaily() {
+  mode = 'daily'; dateStr = today;
+  G = Engine.build(net, dateStr);
+  P = Engine.pickPuzzle(G, Engine.mulberry32(Engine.seedFrom(SEED + '|' + dateStr)));
+  seq = []; guesses = []; hintsUsed = 0; done = false; won = false;
+  const rec = store.days[dateStr];
+  if (rec && rec.a === P.a && rec.b === P.b) {
+    hintsUsed = rec.hints || 0;
+    for (const g of rec.guesses || []) guesses.push(evalGuess(g));
+    done = !!rec.done; won = !!rec.won;
+  }
+  render(true);
+}
+function newFree(reset) {
+  mode = 'free'; dateStr = today;
+  if (reset) free = { round: 1, total: 0 };
+  G = G && G.dateStr === dateStr ? G : Engine.build(net, dateStr);
+  P = Engine.pickPuzzle(G, Engine.mulberry32((Math.random() * 2 ** 32) >>> 0));
+  seq = []; guesses = []; hintsUsed = 0; done = false; won = false;
+  render(true);
+}
+function evalGuess(chips) {
+  const r = Engine.search(G, P.a, P.b, chips);
+  const ok = !!r && r.time <= P.opt.time + 1.0001;
+  return { chips, r, ok, fb: ok ? chips.map(() => 'g') : Engine.colors(chips, P.opt.chips) };
+}
+const score = () => won ? Math.max(10, PTS[guesses.length - 1] - 10 * hintsUsed) : 0;
+function persist() {
+  if (mode !== 'daily') return;
+  store.days[dateStr] = { a: P.a, b: P.b, guesses: guesses.map(g => g.chips), hints: hintsUsed, done, won, score: score() };
+  save();
+}
+
+/* ---------- panel ---------- */
+function render(fit) {
+  const A = net.complexes[P.a], B = net.complexes[P.b];
+  $('fromName').textContent = A.n; $('toName').textContent = B.n;
+  const side = s => s === 'A' ? '<span style="background:#2a8c8c" title="Anadolu Yakası">AN</span>' : '<span style="background:#c4661f" title="Avrupa Yakası">AV</span>';
+  $('yaka').innerHTML = A.side === B.side ? side(A.side) : side(A.side) + '→' + side(B.side);
+  $('badge').innerHTML = mode === 'daily' ? `<b>Gün #${dayNo(dateStr)}</b><span>${trDate(dateStr)}</span>` : `<b>Tur ${free.round}/5</b><span>Toplam ${free.total} puan</span>`;
+  $('btnMode').innerHTML = mode === 'daily' ? ICON.free : ICON.daily;
+  const ml = mode === 'daily' ? 'Serbest moda geç' : 'Günün rotasına dön';
+  $('btnMode').setAttribute('aria-label', ml); $('btnMode').title = ml;
+  $('bSkip').hidden = mode !== 'free';
+  renderSeq(); renderGuesses(); renderPalette(); renderHints(); renderResult();
+  drawMap(fit);
+}
+function renderSeq() {
+  const el = $('seq');
+  let show = seq;
+  if (done) show = won ? guesses[guesses.length - 1].chips : (guesses.length ? guesses[guesses.length - 1].chips : []);
+  el.classList.toggle('ok', done && won); el.classList.toggle('bad', done && !won && show.length > 0);
+  el.innerHTML = show.length ? show.map((c, i) => `<span class="n">${i + 1}</span>${chipHTML(c)}`).join('') : `<span class="ph2">${done ? 'Tahmin yok' : 'Hat seçilmedi'}</span>`;
+  const left = 3 - guesses.length;
+  $('tries').textContent = done ? (won ? `${guesses.length}. denemede` : 'Bitti') : `${left} hak kaldı`;
+  $('bCheck').disabled = done || !seq.length;
+  $('bHint').disabled = done || hintsUsed >= 3; $('bGive').disabled = done; $('bSkip').disabled = done;
+}
+function renderGuesses() {
+  const list = guesses.filter(g => !g.ok);
+  $('guesses').innerHTML = list.map(g => {
+    const d = Math.max(1, Math.round(g.r.time - P.opt.time));
+    return `<div class="g">${g.chips.map((c, i) => `<span class="w" style="--c:${FB[g.fb[i]]}">${chipHTML(c, 'sm')}</span>`).join('')}<span class="t"><b>${Math.round(g.r.time)} dk</b> · +${d} dk</span></div>`;
+  }).join('');
+}
+function renderPalette() {
+  $('pal').hidden = done; $('bar').hidden = done;
+  $('palette').innerHTML = ROWS.map(cs => `<div class="row">${cs.map(c => {
+    const lines = G.chipLines[c] || [];
+    const open = lines.some(li => G.lineOpen[li]);
+    const opens = !open && lines.map(li => net.lines[li].opens).filter(Boolean)[0];
+    const tip = opens ? ` title="${esc(c)}, ${trDate(opens)} tarihinde açılıyor"` : '';
+    return `<button class="chip ${isPill(c) ? 'pill' : ''} ${opens ? 'soon' : ''}" style="${chipStyle(c)}" data-chip="${esc(c)}" ${open && !done ? '' : 'disabled'}${tip}>${esc(c)}${opens ? `<small>${trDate(opens, { day: 'numeric', month: 'short' })}</small>` : ''}</button>`;
+  }).join('')}</div>`).join('');
+}
+function renderHints() {
+  const o = P.opt, H = [];
+  if (hintsUsed > 0) H.push(`Aktarma sayısı: <b>${o.chips.length - 1}</b> (${o.chips.length} hat)`);
+  if (hintsUsed > 1) H.push(`İlk hat: ${chipHTML(o.chips[0], 'sm')}`);
+  if (hintsUsed > 2) { const l = o.legs.find((x, i) => i && x.chip !== o.legs[i - 1].chip); H.push(`Bir aktarma noktası: <b>${esc(nodeName(l.from))}</b>`); }
+  $('hints').innerHTML = done ? '' : H.map(h => `<div class="hint">${ICON.bulb}<span>${h}</span></div>`).join('');
+}
+function timeline(r) {
+  const rows = [];
+  const st = (name, note, title) => `<li><div class="a"><i></i></div><div class="s">${esc(name)}${note ? ` <small${title ? ` title="${esc(title)}"` : ''}>${esc(note)}</small>` : ''}</div></li>`;
+  const first = r.legs[0];
+  if (first.walk) rows.push(st(net.complexes[P.a].n, `${Math.round(first.walk)} dk yürü`));
+  r.legs.forEach((l, i) => {
+    const ln = net.lines[l.line];
+    if (i === 0) rows.push(st(nodeName(l.from), `~${Math.round(l.wait)} dk bekleme`, 'Ortalama bekleme: sefer aralığının yarısı'));
+    else {
+      const prev = r.legs[i - 1], same = prev.chip === l.chip;
+      const nm = nodeName(prev.to) === nodeName(l.from) ? nodeName(l.from) : `${nodeName(prev.to)} → ${nodeName(l.from)}`;
+      rows.push(st(nm, `${Math.round(l.walk + l.wait)} dk ${same ? ln.id + ' trenine geç' : 'aktarma'}`, `${Math.round(l.walk)} dk yürüme + ~${Math.round(l.wait)} dk bekleme`));
+    }
+    const stops = l.nodes.length - 1;
+    rows.push(`<li style="--c:${ln.color}"><div class="a"><span></span></div><div class="l">${chipHTML(l.chip)}<span>${Math.round(l.ride)} dk · ${stops} durak${ln.title ? ' · ' + esc(ln.title) : ''}</span></div></li>`);
+  });
+  const last = r.legs[r.legs.length - 1];
+  rows.push(st(nodeName(last.to), r.walkOut ? `+${Math.round(r.walkOut)} dk yürü: ${net.complexes[P.b].n}` : ''));
+  return rows.join('');
+}
+function shareText() {
+  const head = mode === 'daily' ? `Rotadle İstanbul #${dayNo(dateStr)}` : 'Rotadle İstanbul (serbest)';
+  const sq = { g: '🟩', y: '🟨', x: '⬜' };
+  return `${head} · ${won ? guesses.length : 'X'}/3${hintsUsed ? ` · ${hintsUsed} ipucu` : ''}\n${guesses.map(g => g.fb.map(f => sq[f]).join('')).join('\n')}\n${net.complexes[P.a].n} → ${net.complexes[P.b].n} · ${Math.round(P.opt.time)} dk`;
+}
+let cdTimer = null;
+function renderResult() {
+  const el = $('result');
+  clearInterval(cdTimer);
+  if (!done) { el.hidden = true; return; }
+  el.hidden = false;
+  const o = P.opt;
+  const head = won ? `Doğru! En hızlı rota bu · ${score()} puan` : 'Olmadı. En hızlı rota bu:';
+  const trap = P.trap ? `<div class="trap">En az aktarmalı rota (${P.few.chips.join(' → ')}) ${Math.round(P.few.time)} dk sürüyordu: ${Math.round(P.few.time - o.time)} dk daha yavaş.</div>` : '';
+  const btns = mode === 'free'
+    ? `<button class="btn pri" id="bNext" style="width:100%">${ICON.free.replace('<svg', '<svg width="20" height="20"')}${free.round < 5 ? 'Sonraki' : 'Yeniden oyna'}</button>`
+    : `<div style="display:flex;gap:8px"><button class="btn pri grow" id="bShare">Sonucu kopyala</button><button class="btn grow" id="bToFree">Serbest oyna</button></div><p class="cd" id="cd"></p>`;
+  el.innerHTML = `<div class="card ${won ? '' : 'bad'}"><div class="ch"><b>${head}</b><span>${Math.round(o.time)} dk</span></div><ol class="tl">${timeline(o)}</ol>${trap}</div>
+    <div class="after">${btns}<div id="cpWrap"></div>${mode === 'free' ? `<p class="cd">Toplam ${free.total} puan</p>` : ''}</div>`;
+  if ($('bShare')) $('bShare').onclick = async () => {
+    const t = shareText();
+    try { await navigator.clipboard.writeText(t); $('bShare').textContent = 'Kopyalandı'; }
+    catch (e) { $('cpWrap').innerHTML = `<textarea class="cp" rows="5" readonly>${esc(t)}</textarea>`; $('cpWrap').firstChild.select(); }
+  };
+  if ($('bNext')) $('bNext').onclick = () => { if (free.round < 5) { free.round++; newFree(false); } else newFree(true); };
+  if ($('bToFree')) $('bToFree').onclick = () => newFree(true);
+  if (mode === 'daily') {
+    const tick = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const s = Math.max(0, (m - n) / 1000 | 0); const c = $('cd'); if (c) c.textContent = `Yeni bulmaca ${pad(s / 3600 | 0)}:${pad(s % 3600 / 60 | 0)}:${pad(s % 60)} sonra`; };
+    tick(); cdTimer = setInterval(tick, 1000);
+  }
+  $('scroll').scrollTop = 0;
+}
+
+/* ---------- actions ---------- */
+function say(t) { $('msg').textContent = t; }
+function addChip(c) {
+  if (done) return;
+  if (seq.length >= 5) return say('En fazla 5 hat seçebilirsin.');
+  if (seq[seq.length - 1] === c) return say(`${c} zaten son seçtiğin hat.`);
+  seq.push(c); say(''); renderSeq();
+}
+function finish() { if (mode === 'free') free.total += score(); persist(); render(true); }
+function check() {
+  if (done || !seq.length) return;
+  const g = evalGuess(seq.slice());
+  if (!g.r) { say(Engine.explain(G, P.a, P.b, seq) + ' Hak düşmedi.'); $('seq').classList.remove('shake'); void $('seq').offsetWidth; $('seq').classList.add('shake'); return; }
+  guesses.push(g); seq = [];
+  if (g.ok) { won = true; done = true; }
+  else if (guesses.length >= 3) done = true;
+  say(g.ok || done ? '' : `${Math.round(g.r.time)} dk. Daha hızlı bir rota var.`);
+  if (done) finish(); else { persist(); render(false); }
+}
+function giveUp() { if (done) return; done = true; won = false; say(''); finish(); }
+function skip() { if (mode !== 'free' || done) return; if (free.round < 5) { free.round++; newFree(false); } else newFree(true); }
+function hint() { if (done || hintsUsed >= 3) return; hintsUsed++; persist(); renderHints(); renderSeq(); }
+$('palette').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (b && !b.disabled) addChip(b.dataset.chip); });
+$('bCheck').onclick = check; $('bGive').onclick = giveUp; $('bHint').onclick = hint; $('bSkip').onclick = skip;
+$('seq').addEventListener('click', () => { if (!done && seq.length) { seq.pop(); say(''); renderSeq(); } });
+$('seq').title = 'Son hattı silmek için tıkla';
+$('btnMode').onclick = () => mode === 'daily' ? newFree(true) : newDaily();
+document.addEventListener('keydown', e => {
+  if (document.querySelector('.dlg.on')) { if (e.key === 'Escape') closeDlg(); return; }
+  if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') check();
+  if (e.key === 'Backspace' && !done) { seq.pop(); say(''); renderSeq(); }
+});
+
+/* ---------- dialogs ---------- */
+function openDlg(id) { $(id).classList.add('on'); $(id).querySelector('[data-close]').focus(); }
+function closeDlg() { document.querySelectorAll('.dlg.on').forEach(d => d.classList.remove('on')); }
+document.querySelectorAll('.dlg').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) closeDlg(); }));
+$('btnHelp').onclick = () => openDlg('dlgHelp');
+$('btnStats').onclick = () => { renderStats(); openDlg('dlgStats'); };
+$('exRow').innerHTML = ['M4', 'Marmaray', 'M2'].map((c, i) => `<span class="n">${i + 1}</span><span class="w" style="--c:${FB[['g', 'y', 'x'][i]]}">${chipHTML(c, 'sm')}</span>`).join('') + '<span class="small" style="margin-left:6px">Kadıköy → Taksim için bir tahmin</span>';
+function renderStats() {
+  const ds = Object.keys(store.days).sort();
+  const fin = ds.filter(d => store.days[d].done), wins = fin.filter(d => store.days[d].won);
+  let streak = 0; const cur = new Date(today + 'T12:00:00');
+  if (!(store.days[today] && store.days[today].won)) cur.setDate(cur.getDate() - 1);
+  while (store.days[localDate(cur)] && store.days[localDate(cur)].won) { streak++; cur.setDate(cur.getDate() - 1); }
+  const dist = [1, 2, 3].map(n => wins.filter(d => store.days[d].guesses.length === n).length), mx = Math.max(1, ...dist);
+  const tn = store.days[today] && store.days[today].won ? store.days[today].guesses.length : 0;
+  $('statsBody').innerHTML = `<div class="stats"><div><b>${fin.length}</b><span>oynanan</span></div><div><b>${fin.length ? Math.round(100 * wins.length / fin.length) : 0}</b><span>% kazanılan</span></div><div><b>${streak}</b><span>seri</span></div><div><b>${wins.reduce((s, d) => s + (store.days[d].score || 0), 0)}</b><span>toplam puan</span></div></div>
+  <h3>Kaçıncı denemede</h3><div class="dist">${dist.map((v, i) => `<div><b>${i + 1}</b><span class="${tn === i + 1 ? 'hi' : ''}" style="width:${Math.max(8, 100 * v / mx)}%">${v}</span></div>`).join('')}</div>
+  <p class="small" style="margin-top:14px">İstatistikler yalnızca bu tarayıcıda tutulur.</p>`;
+}
+
+/* ---------- map ---------- */
+const PJ = net.proj;
+const ll = (x, y) => [x / PJ.kx + PJ.lon0, PJ.lat0 - y / PJ.ky];
+const nodeLL = n => ll(net.nodes[n][1], net.nodes[n][2]);
+const cxLL = i => ll(net.complexes[i].x, net.complexes[i].y);
+const EMPTY = { type: 'FeatureCollection', features: [] };
+const COL = { land: '#1c1c1f', water: '#0f1012', park: '#1e2220', road: '#29292d', roadMajor: '#323237', label: '#66666e', waterLabel: '#3b4652' };
+// Approximate district centres: shown only when the street map tiles cannot load.
+const DISTRICTS = [['Fatih', 41.017, 28.949], ['Beyoğlu', 41.034, 28.977], ['Beşiktaş', 41.043, 29.006], ['Şişli', 41.060, 28.987], ['Kağıthane', 41.081, 28.973], ['Sarıyer', 41.167, 29.050], ['Eyüpsultan', 41.048, 28.934], ['Gaziosmanpaşa', 41.064, 28.912], ['Bayrampaşa', 41.045, 28.902], ['Esenler', 41.043, 28.876], ['Zeytinburnu', 41.005, 28.905], ['Bakırköy', 40.980, 28.873], ['Bahçelievler', 41.000, 28.850], ['Güngören', 41.020, 28.875], ['Bağcılar', 41.039, 28.856], ['Küçükçekmece', 41.000, 28.780], ['Başakşehir', 41.093, 28.802], ['Sultangazi', 41.106, 28.867], ['Avcılar', 40.979, 28.722], ['Esenyurt', 41.033, 28.677], ['Beylikdüzü', 40.982, 28.640], ['Arnavutköy', 41.185, 28.740], ['Üsküdar', 41.023, 29.015], ['Kadıköy', 40.990, 29.030], ['Ataşehir', 40.984, 29.107], ['Ümraniye', 41.016, 29.124], ['Beykoz', 41.134, 29.095], ['Çekmeköy', 41.035, 29.178], ['Sancaktepe', 41.002, 29.231], ['Maltepe', 40.935, 29.155], ['Kartal', 40.890, 29.190], ['Pendik', 40.877, 29.235], ['Tuzla', 40.816, 29.300], ['Sultanbeyli', 40.968, 29.262], ['Gebze', 40.800, 29.430]];
+let map = null, styleReady = false, tilesOK = false, fallbackOn = false, markers = [], fbMarkers = [], pendingFit = null;
+
+function initMap() {
+  if (!window.maplibregl) { $('map').classList.add('nomap'); return; }
+  const land = { type: 'FeatureCollection', features: net.land.map(poly => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: poly.map(r => { const c = r.map(p => ll(p[0], p[1])); c.push(c[0]); return c; }) } })) };
+  const sea = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[27.5, 40.3], [30.6, 40.3], [30.6, 41.9], [27.5, 41.9], [27.5, 40.3]]] } };
+  const line = (id, filter, minzoom, color, w) => ({ id, type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom, filter: ['in', ['get', 'class'], ['literal', filter]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], ...w] } });
+  const place = (id, classes, minzoom, size) => ({ id, type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom, filter: ['in', ['get', 'class'], ['literal', classes]], layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': size, 'text-transform': 'uppercase', 'text-letter-spacing': 0.14, 'text-max-width': 8, 'text-padding': 8 }, paint: { 'text-color': COL.label, 'text-halo-color': COL.land, 'text-halo-width': 1 } });
+  try {
+    map = new maplibregl.Map({
+      container: 'map', attributionControl: false, dragRotate: false, pitchWithRotate: false,
+      center: [29.0, 41.03], zoom: 10, minZoom: 8.5, maxZoom: 16.5, maxBounds: [[27.6, 40.4], [30.5, 41.8]],
+      style: {
+        version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+        sources: {
+          omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+          fsea: { type: 'geojson', data: sea }, fland: { type: 'geojson', data: land },
+          route: { type: 'geojson', data: EMPTY }, stops: { type: 'geojson', data: EMPTY },
+        },
+        layers: [
+          { id: 'bg', type: 'background', paint: { 'background-color': COL.land } },
+          { id: 'fsea', type: 'fill', source: 'fsea', paint: { 'fill-color': COL.water } },
+          { id: 'fland', type: 'fill', source: 'fland', paint: { 'fill-color': COL.land } },
+          { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': COL.water } },
+          { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': COL.park } },
+          { id: 'wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass', 'forest']]], paint: { 'fill-color': COL.park, 'fill-opacity': 0.7 } },
+          line('rd-minor', ['minor', 'service', 'tertiary'], 11.5, COL.road, [11.5, 0.3, 14, 1.2, 16.5, 4]),
+          line('rd-major', ['motorway', 'trunk', 'primary', 'secondary'], 8.5, COL.roadMajor, [9, 0.4, 12, 1.4, 16.5, 7]),
+          place('place-big', ['city', 'town', 'suburb'], 9, ['interpolate', ['linear'], ['zoom'], 9, 10, 14, 13]),
+          place('place-small', ['quarter', 'neighbourhood'], 12.5, 11),
+          { id: 'water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Italic'], 'text-size': 13, 'text-letter-spacing': 0.1 }, paint: { 'text-color': COL.waterLabel } },
+          { id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0b0b0c', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 6, 14, 12] } },
+          { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 14, 7] } },
+          { id: 'route-walk', type: 'line', source: 'route', filter: ['==', ['get', 'walk'], true], paint: { 'line-color': '#d0d0d6', 'line-width': 2.5, 'line-dasharray': [1, 1.6] } },
+          { id: 'stops', type: 'circle', source: 'stops', paint: { 'circle-radius': ['case', ['get', 'big'], 7, 3.6], 'circle-color': '#1c1c1f', 'circle-stroke-color': '#ececf0', 'circle-stroke-width': ['case', ['get', 'big'], 2.6, 1.6] } },
+        ],
+      },
+    });
+  } catch (e) { map = null; $('map').classList.add('nomap'); return; }
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Hat verisi © OpenStreetMap katkıcıları · Natural Earth' }), 'bottom-right');
+  map.on('error', () => { if (!tilesOK) useFallback(); });
+  map.on('sourcedata', e => { if (!tilesOK && e.sourceId === 'omt' && e.isSourceLoaded) checkTiles(); });
+  map.on('idle', () => { if (!tilesOK) checkTiles(); });
+  map.on('zoom', () => $('map').classList.toggle('lo', map.getZoom() < 10.3));
+  setTimeout(() => { if (!tilesOK) useFallback(); }, 6000);
+  const ready = () => { if (styleReady) return; styleReady = true; if (pendingFit !== null) { const f = pendingFit; pendingFit = null; drawMap(f); } };
+  map.on('style.load', ready); map.on('load', ready);
+  if (map.isStyleLoaded()) ready();
+}
+function checkTiles() {
+  let n = 0;
+  try { n = map.querySourceFeatures('omt', { sourceLayer: 'water' }).length; } catch (e) {}
+  if (!n) return;
+  tilesOK = true;
+  map.setLayoutProperty('fsea', 'visibility', 'none'); map.setLayoutProperty('fland', 'visibility', 'none');
+  fbMarkers.forEach(m => m.remove()); fbMarkers = [];
+}
+function useFallback() {
+  if (fallbackOn || tilesOK || !map) return;
+  fallbackOn = true;
+  for (const [name, lat, lon] of DISTRICTS) {
+    const e = document.createElement('div'); e.className = 'dl'; e.textContent = name;
+    fbMarkers.push(new maplibregl.Marker({ element: e }).setLngLat([lon, lat]).addTo(map));
+  }
+  $('map').classList.toggle('lo', map.getZoom() < 10.3);
+}
+function marker(lnglat, html, cls) {
+  const e = document.createElement('div'); e.className = cls; e.innerHTML = html;
+  const m = new maplibregl.Marker({ element: e, anchor: 'center' }).setLngLat(lnglat).addTo(map);
+  markers.push(m); return m;
+}
+function segGeom(li, a, b) {
+  const l = net.lines[li];
+  for (let i = 0; i < l.stops.length - 1; i++) {
+    if (l.stops[i] === a && l.stops[i + 1] === b) return l.g[i];
+    if (l.stops[i] === b && l.stops[i + 1] === a) return l.g[i].slice().reverse();
+  }
+  for (const br of l.branch || []) {
+    if (br[0] === a && br[1] === b) return br[3];
+    if (br[0] === b && br[1] === a) return br[3].slice().reverse();
+  }
+  const A = net.nodes[a], B = net.nodes[b];
+  return [[A[1], A[2]], [B[1], B[2]]];
+}
+function fitPad() {
+  const p = $('panel').getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  if (W <= 760) return { top: 90, left: 80, right: 80, bottom: Math.min(H * .7, p.height) + 50 };
+  return { top: 120, bottom: 90, left: Math.min(W * .6, p.right) + 90, right: Math.max(90, Math.min(190, W * .12)) };
+}
+function fitTo(pts, maxZoom, animate) {
+  if (!map) return;
+  const b = new maplibregl.LngLatBounds();
+  pts.forEach(p => b.extend(p));
+  try { map.fitBounds(b, { padding: fitPad(), maxZoom, duration: animate ? 700 : 0 }); }
+  catch (e) { map.fitBounds(b, { padding: 40, maxZoom, duration: 0 }); }
+}
+function drawMap(fit) {
+  if (!map) return;
+  if (!styleReady || !map.getSource('route')) { pendingFit = !!fit || !!pendingFit; return; }
+  markers.forEach(m => m.remove()); markers = [];
+  const feats = [], stops = [];
+  const A = cxLL(P.a), B = cxLL(P.b);
+  if (done) {
+    const o = P.opt;
+    o.legs.forEach((l, i) => {
+      let pts = [];
+      for (let k = 0; k < l.nodes.length - 1; k++) { const g = segGeom(l.line, l.nodes[k], l.nodes[k + 1]); pts = pts.concat(k ? g.slice(1) : g); }
+      feats.push({ type: 'Feature', properties: { color: net.lines[l.line].color }, geometry: { type: 'LineString', coordinates: pts.map(p => ll(p[0], p[1])) } });
+      l.nodes.forEach((n, k) => { const end = k === 0 || k === l.nodes.length - 1; stops.push({ type: 'Feature', properties: { big: end && (i > 0 || k > 0) && !(i === o.legs.length - 1 && k === l.nodes.length - 1) }, geometry: { type: 'Point', coordinates: nodeLL(n) } }); });
+      if (i) {
+        const prev = o.legs[i - 1];
+        if (prev.to !== l.from) feats.push({ type: 'Feature', properties: { color: '#d0d0d6', walk: true }, geometry: { type: 'LineString', coordinates: [nodeLL(prev.to), nodeLL(l.from)] } });
+        marker(nodeLL(l.from), `<b>${esc(nodeName(l.from))}</b>`, 'tx');
+      }
+    });
+    if (o.legs[0].walk) feats.push({ type: 'Feature', properties: { color: '#d0d0d6', walk: true }, geometry: { type: 'LineString', coordinates: [A, nodeLL(o.legs[0].from)] } });
+    if (o.walkOut) feats.push({ type: 'Feature', properties: { color: '#d0d0d6', walk: true }, geometry: { type: 'LineString', coordinates: [nodeLL(o.legs[o.legs.length - 1].to), B] } });
+  }
+  map.getSource('route').setData({ type: 'FeatureCollection', features: feats });
+  map.getSource('stops').setData({ type: 'FeatureCollection', features: stops });
+  marker(A, `<div class="tag">${ICON.start}Başlangıç</div><i></i><b>${esc(net.complexes[P.a].n)}</b>`, 'mk');
+  marker(B, `<div class="tag">${ICON.end}Varış</div><i></i><b>${esc(net.complexes[P.b].n)}</b>`, 'mk');
+  if (fit) {
+    const pts = [A, B];
+    if (done) P.opt.legs.forEach(l => l.nodes.forEach(n => pts.push(nodeLL(n))));
+    fitTo(pts, done ? 14 : 12.5, done);
+  }
+}
+addEventListener('resize', () => { if (map && P) fitTo(done ? P.opt.legs.flatMap(l => l.nodes.map(nodeLL)).concat([cxLL(P.a), cxLL(P.b)]) : [cxLL(P.a), cxLL(P.b)], done ? 14 : 12.5, false); });
+
+/* ---------- start ---------- */
+initMap();
+newDaily();
+if (!store.seenHelp) { store.seenHelp = 1; save(); openDlg('dlgHelp'); }
+}
+</script>
+</body>
+</html>
