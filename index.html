@@ -52,7 +52,8 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .ph{display:flex;align-items:center;gap:10px;padding:18px 18px 14px 20px}
 .logo{width:42px;height:42px;flex:none}
 .grab{display:none}
-.name{margin-right:auto;line-height:1.15}
+.home{display:flex;align-items:center;gap:10px;margin-right:auto;text-align:left;border-radius:12px;padding:0}
+.name{line-height:1.15}
 .name b{display:block;font-size:21px;font-weight:600}
 .name small{display:block;font-size:12px;letter-spacing:.12em;color:var(--mute);white-space:nowrap}
 .ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}
@@ -75,8 +76,7 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 <aside class="panel" id="panel" aria-label="Bulmaca">
   <button class="grab" id="grab" aria-label="Paneli aşağı indir" aria-expanded="true"><i></i></button>
   <header class="ph">
-    <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#22314d"/> <path d="M14 31V11.5h8.2a5.6 5.6 0 0 1 0 11.2H14" fill="none" stroke="#ff5a45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/> <path d="M22.2 22.7L29 31" fill="none" stroke="#f2c230" stroke-width="3.8" stroke-linecap="round"/> <circle cx="22.2" cy="22.7" r="2.5" fill="#fff"/> <circle cx="14" cy="31" r="3.7" fill="#fff"/> <circle cx="29" cy="31" r="3.3" fill="#22314d" stroke="#fff" stroke-width="2.4"/></svg>
-    <div class="name"><b>Rotadle</b><small id="sub">İSTANBUL</small></div>
+    <button class="home" id="btnHome" aria-label="Ana ekran" title="Ana ekran"><svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#22314d"/> <path d="M14 31V11.5h8.2a5.6 5.6 0 0 1 0 11.2H14" fill="none" stroke="#ff5a45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/> <path d="M22.2 22.7L29 31" fill="none" stroke="#f2c230" stroke-width="3.8" stroke-linecap="round"/> <circle cx="22.2" cy="22.7" r="2.5" fill="#fff"/> <circle cx="14" cy="31" r="3.7" fill="#fff"/> <circle cx="29" cy="31" r="3.3" fill="#22314d" stroke="#fff" stroke-width="2.4"/></svg><span class="name"><b>Rotadle</b><small id="sub">İSTANBUL</small></span></button>
     <button class="ib" id="btnHelp" aria-label="Nasıl oynanır" title="Nasıl oynanır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg></button>
     <button class="ib" id="btnStats" aria-label="İstatistikler" title="İstatistikler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
     <button class="ib" id="btnMode" aria-label="Serbest moda geç" title="Serbest moda geç"></button>
@@ -239,6 +239,40 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .hist em{font-style:normal;text-align:center}
 .hist span{background:var(--okline);color:var(--ink);border-radius:6px;padding:2px 8px;text-align:right;font-weight:600;min-width:36px}
 </style>
+<section class="intro" id="intro" aria-labelledby="iTitle" hidden>
+  <div class="ic">
+    <svg class="ilogo" id="iLogo" viewBox="0 0 42 42" aria-hidden="true"></svg>
+    <div class="iname"><b>Rotadle</b><small>İSTANBUL</small></div>
+    <h1 id="iTitle">İstanbul'un toplu ulaşımını ne kadar iyi biliyorsun?</h1>
+    <p class="itag">Kendine güveniyorsan test et!</p>
+    <div class="ibtns">
+      <button class="btn pri ib2" id="iDaily"><i id="iDailyIc"></i><span><b>Günlük Bulmaca</b><small id="iDailySub"></small></span></button>
+      <button class="btn ib2" id="iFree"><i id="iFreeIc"></i><span><b>Serbest Oyun</b><small>Rastgele 5 tur, istediğin kadar</small></span></button>
+      <button class="btn ghost ib2" id="iHelp"><i id="iHelpIc"></i><span><b>Nasıl Oynanır</b></span></button>
+    </div>
+  </div>
+</section>
+<style>
+.intro{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:28px 20px;overflow-y:auto;background:radial-gradient(ellipse at 50% 42%,#161618b8,#161618f5 72%);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ic{width:min(400px,100%);text-align:center;animation:pop .55s cubic-bezier(.2,.9,.3,1.2)}
+.ilogo{width:88px;height:88px;display:block;margin:0 auto 14px;filter:drop-shadow(0 10px 24px #000a)}
+.iname b{display:block;font-size:34px;font-weight:700;line-height:1}
+.iname small{display:block;font-size:13px;letter-spacing:.32em;color:var(--mute);margin-top:7px}
+.intro h1{font-size:28px;line-height:1.2;font-weight:700;margin:30px 0 8px;text-wrap:balance}
+.itag{font-size:19px;font-weight:600;color:var(--mid);margin:0 0 28px}
+.ibtns{display:grid;gap:10px}
+.ib2{min-height:62px;justify-content:flex-start;gap:14px;padding:8px 18px;text-align:left}
+.ib2>i{display:grid;place-items:center;width:24px;height:24px;flex:none}
+.ib2>i svg{width:24px;height:24px}
+.ib2 span{display:flex;flex-direction:column;line-height:1.2}
+.ib2 b{font-size:17px;font-weight:600}
+.ib2 small{font-size:13px;font-weight:500;opacity:.72;margin-top:3px}
+.btn.ghost{border-color:transparent;color:var(--mute)}
+.btn.ghost:hover{color:var(--ink)}
+body.intro-on .panel{visibility:hidden}
+body.intro-on .maplibregl-marker{visibility:hidden}
+@media (max-width:760px){.intro h1{font-size:24px;margin-top:24px}.ilogo{width:76px;height:76px}.iname b{font-size:30px}}
+</style>
 <div class="dlg" id="dlgHelp" role="dialog" aria-modal="true" aria-labelledby="hTitle">
   <div class="dc" tabindex="-1">
     <button class="ib x" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -250,7 +284,7 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
       <li>Rota bağlanmıyorsa bir hakkın gider. Her turda <b>3 hakkın</b> var.</li>
     </ul>
     <p>Günün sonunda puanına göre Turist'ten Evliya Çelebi'ye kadar bir unvan kazanırsın.</p>
-    <button class="btn pri wide" data-close style="margin-top:8px">Oyna</button>
+    <button class="btn pri wide" id="hPlay" data-close style="margin-top:8px">Oyna</button>
   </div>
 </div>
 <div class="dlg" id="dlgStats" role="dialog" aria-modal="true" aria-labelledby="sTitle">
@@ -849,10 +883,33 @@ $('bCheck').onclick = check; $('bGive').onclick = giveUp; $('bHint').onclick = h
 $('btnMode').onclick = () => mode === 'daily' ? newFree() : newDaily();
 document.addEventListener('keydown', e => {
   if (document.querySelector('.dlg.on')) { if (e.key === 'Escape') closeDlg(); return; }
-  if (view !== 'round') return;
+  if (!$('intro').hidden || view !== 'round') return;
   if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (R().st === 'play') check(); else next(); }
   if (e.key === 'Backspace' && R().st === 'play' && seq.length) { seq.pop(); boxMsg = null; renderRoute(); }
 });
+
+/* ---------- intro screen ---------- */
+function introSub() {
+  const rec = store.days[today];
+  if (rec && rec.done) return `Bitti · ${rec.score || 0} puan · sonucu gör`;
+  const played = rec && rec.rounds ? rec.rounds.filter(r => r.st && r.st !== 'play').length : 0;
+  if (played) return `Devam et · Tur ${Math.min(played + 1, ROUNDS)}/${ROUNDS}`;
+  return `İstanbul #${dayNo(today)} · ${trDate(today)}`;
+}
+function showIntro() {
+  $('iDailySub').textContent = introSub();
+  $('intro').hidden = false;
+  document.body.classList.add('intro-on');
+}
+function hideIntro() { $('intro').hidden = true; document.body.classList.remove('intro-on'); }
+const firstHelp = () => { if (!store.seenHelp) { store.seenHelp = 1; save(); openDlg('dlgHelp'); } };
+$('iLogo').innerHTML = document.querySelector('.ph .logo').innerHTML;
+$('iDailyIc').innerHTML = ICON.daily; $('iFreeIc').innerHTML = ICON.free; $('iHelpIc').innerHTML = $('btnHelp').innerHTML;
+$('iDaily').onclick = () => { hideIntro(); if (mode === 'daily' && dateStr === today) render(true); else newDaily(); firstHelp(); };
+$('iFree').onclick = () => { hideIntro(); newFree(); firstHelp(); };
+$('iHelp').onclick = () => { store.seenHelp = 1; save(); openDlg('dlgHelp'); };
+$('hPlay').addEventListener('click', () => { if (!$('intro').hidden) $('iDaily').click(); });
+$('btnHome').onclick = showIntro;
 
 /* ---------- dialogs ---------- */
 function openDlg(id) { $(id).classList.add('on'); $(id).querySelector('.dc').focus({ preventScroll: true }); }
@@ -1077,7 +1134,7 @@ function setSheet(down, refit = true) {
   // after a drag, swallow the click; when collapsed, a tap on the visible strip opens it
   p.addEventListener('click', e => {
     if (eatClick) { e.stopPropagation(); e.preventDefault(); eatClick = false; return; }
-    if (sheet.down && !e.target.closest('button')) setSheet(false);
+    if (sheet.down && (!e.target.closest('button') || e.target.closest('#btnHome'))) { e.stopPropagation(); e.preventDefault(); setSheet(false); }
   }, true);
 })();
 
@@ -1085,7 +1142,7 @@ function setSheet(down, refit = true) {
 $('helpEx').innerHTML = ['M4', 'Marmaray', 'M2'].map(c => chipHTML(c, 'sm')).join('<span aria-hidden="true">→</span>');
 initMap();
 newDaily();
-if (!store.seenHelp) { store.seenHelp = 1; save(); openDlg('dlgHelp'); }
+showIntro();
 }
 </script>
 </body>
