@@ -1,4 +1,4 @@
-<p align="center"><img src="logo.svg" width="96" alt="Rotadle logosu: rota üzerinde bir simit"></p>
+<p align="center"><img src="logo.svg" width="96" alt="Rotadle logosu: iki hattan oluşan, aktarma duraklı bir R"></p>
 
 # Rotadle İstanbul
 
