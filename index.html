@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rotadle İstanbul</title>
-<meta name="claude:search" content="Rotadle, a daily Istanbul public-transport puzzle in Turkish: two stations are given and the player picks the sequence of lines (metro, tram, Marmaray, Metrobüs, ferry) for the fastest trip, with three tries, colour feedback per line, hints and a five-round free mode. A floating dark panel sits over a dark street map that shows only the start and end until the route is revealed. Similar to Umsteigen and Wordle-style transit games.">
+<meta name="claude:search" content="Rotadle, a daily Istanbul public-transport puzzle in Turkish: five rounds a day, each giving two stations; the player picks the sequence of lines (metro, tram, Marmaray, Metrobüs, ferry), any working route is accepted and scored by how close it is to the fastest, wrong routes cost a try and points. A floating dark panel sits over a dark street map that shows only the start and end until the round ends. Similar to Umsteigen and GeoGuessr-style daily games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <style>
-:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#161618;--panel:#232326;--panel2:#2c2c30;--rule:#38383d;--ink:#f3f3f5;--mute:#9c9ca5;--dim:#6c6c74;--from:#5ee08a;--to:#ff7b7b;--ok:#3ccf74;--okbg:#1b2f24;--okline:#2b7a4b;--bad:#ff6b6b;--badbg:#33201f;--badline:#7d3a37;--mid:#f2c230;--no:#55555c;--btn:#e7e7ea;--btnink:#18181a}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#161618;--panel:#232326;--panel2:#2c2c30;--rule:#38383d;--ink:#f3f3f5;--mute:#9c9ca5;--from:#5ee08a;--to:#ff7b7b;--ok:#3ccf74;--okbg:#1b2f24;--okline:#2b7a4b;--bad:#ff6b6b;--badbg:#33201f;--badline:#7d3a37;--mid:#f2c230;--midbg:#302a17;--midline:#7a6522;--btn:#e7e7ea;--btnink:#18181a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Fira Sans",system-ui,sans-serif;overflow:hidden}
@@ -31,14 +31,14 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .maplibregl-ctrl-attrib{background:#232326cc!important;color:var(--mute)!important;font-size:11px}
 .maplibregl-ctrl-attrib a{color:var(--mute)!important}
 .maplibregl-ctrl-attrib-button{filter:invert(1)}
+.maplibregl-marker.mk,.maplibregl-marker.tx{z-index:3}
+.maplibregl-marker.dl{z-index:1}
 .mk{position:relative;width:0;height:0;pointer-events:none}
 .mk i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;border-radius:50%;border:3px solid #fff;background:#1c1c1f}
 .mk .tag{position:absolute;bottom:20px;left:0;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;background:#2a2a2e;border:1px solid #4a4a50;border-radius:7px;padding:5px 12px;font-weight:600;font-size:16px;box-shadow:0 2px 8px #0009}
 .mk .tag svg{width:18px;height:18px}
 .mk b,.tx b{position:absolute;top:16px;left:0;transform:translateX(-50%);white-space:nowrap;font-weight:500;font-size:16px;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000,0 0 10px #000}
 .tx b{top:10px;font-size:14px}
-.maplibregl-marker.mk,.maplibregl-marker.tx{z-index:3}
-.maplibregl-marker.dl{z-index:1}
 .dl{pointer-events:none;transform:translate(-50%,-50%);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#5f5f67;white-space:nowrap}
 .lo .dl{display:none}
 </style>
@@ -51,7 +51,7 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .logo{width:42px;height:42px;flex:none}
 .name{margin-right:auto;line-height:1.15}
 .name b{display:block;font-size:21px;font-weight:600}
-.name small{display:block;font-size:12px;letter-spacing:.16em;color:var(--mute)}
+.name small{display:block;font-size:12px;letter-spacing:.12em;color:var(--mute);white-space:nowrap}
 .ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}
 .ib:hover{background:var(--panel2);color:var(--ink)}
 .ib svg{width:21px;height:21px}
@@ -62,27 +62,35 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .lbl{font-size:13px;font-weight:600;letter-spacing:.02em}
 .trip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-bottom:1px solid var(--rule)}
 .trip .st{font-size:26px;font-weight:600;line-height:1.15;margin:2px 0 8px}
-.trip .alt{font-size:13px;color:var(--mute);margin:-6px 0 8px}
-.yaka{grid-column:2;grid-row:1/5;text-align:right;padding-top:2px}
+.lns{display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 10px}
+.mini{font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px}
+.yaka{grid-column:2;grid-row:1/7;text-align:right;padding-top:2px}
 .yaka .lbl{color:var(--mute)}
 .yb{display:flex;gap:4px;justify-content:flex-end;align-items:center;margin-top:4px;color:var(--mute);font-size:13px}
 .yb span{min-width:40px;height:40px;padding:0 8px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff}
+.dots{display:flex;gap:6px;padding:0 20px 14px}
+.dots i{flex:1;height:5px;border-radius:3px;background:var(--rule)}
+.dots i.cur{background:var(--ink)}
+.dots i.g{background:var(--ok)}.dots i.y{background:var(--mid)}.dots i.r{background:var(--bad)}
 </style>
 <aside class="panel" id="panel" aria-label="Bulmaca">
   <header class="ph">
     <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#c4661f"/><circle cx="21" cy="21" r="12.5" fill="#232326"/><path d="M10 21h22" stroke="#3f8fd8" stroke-width="5"/><path d="M21 10v22" stroke="#2fa35a" stroke-width="5"/><circle cx="21" cy="21" r="5" fill="#fff"/><circle cx="21" cy="21" r="2.2" fill="#232326"/></svg>
-    <div class="name"><b>Rotadle</b><small>İSTANBUL</small></div>
+    <div class="name"><b>Rotadle</b><small id="sub">İSTANBUL</small></div>
     <button class="ib" id="btnHelp" aria-label="Nasıl oynanır" title="Nasıl oynanır"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg></button>
     <button class="ib" id="btnStats" aria-label="İstatistikler" title="İstatistikler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
     <button class="ib" id="btnMode" aria-label="Serbest moda geç" title="Serbest moda geç"></button>
     <div class="badge" id="badge"><b>…</b><span></span></div>
   </header>
+  <div class="dots" id="dots" aria-hidden="true"></div>
   <div class="scroll" id="scroll">
-    <section class="sec trip">
+    <section class="sec trip" id="trip">
       <span class="lbl" style="color:var(--from)">NEREDEN</span>
       <div class="st" id="fromName">…</div>
+      <div class="lns" id="fromLines"></div>
       <span class="lbl" style="color:var(--to)">NEREYE</span>
       <div class="st" id="toName">…</div>
+      <div class="lns" id="toLines"></div>
       <div class="yaka"><span class="lbl">YAKA</span><div class="yb" id="yaka"></div></div>
     </section>
 
@@ -90,41 +98,45 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .rh{display:flex;justify-content:space-between;align-items:baseline;padding-top:18px;margin-bottom:10px}
 .rh b{font-size:18px;font-weight:600}
 .rh span{color:var(--mute);font-size:16px}
+.rh span.out{color:var(--bad)}
 .box{min-height:60px;border:1.5px solid var(--rule);border-radius:12px;padding:9px 12px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;background:#1d1d20}
 .box .ph2{color:var(--mute);padding-left:6px}
 .box.ok{border-color:var(--ok);border-width:2px}
-.box.bad{border-color:var(--bad)}
+.box.bad{border-color:var(--bad);border-width:2px}
+.box.warn{border-color:var(--mid);border-width:2px}
+.box .end{margin-left:auto;color:var(--mute);font-size:16px;white-space:nowrap}
+.box button.end{padding:6px 4px}
+.box button.end:hover{color:var(--ink)}
 .n{color:var(--mute);font-size:14px;margin-right:-3px}
 .chip{display:inline-grid;place-items:center;min-width:46px;height:38px;padding:0 9px;border-radius:4px;font-weight:700;font-size:19px;line-height:1;letter-spacing:-.01em}
 .chip.pill{border-radius:99px;padding:0 13px}
-.chip.sm{min-width:36px;height:28px;font-size:14px;padding:0 6px}
+.chip.sm{min-width:34px;height:26px;font-size:13px;padding:0 6px}
 .chip.sm.pill{padding:0 9px}
-.msg{min-height:20px;margin-top:8px;font-size:14px;color:var(--bad);font-weight:500}
+.msg{display:flex;justify-content:space-between;gap:10px;min-height:22px;margin-top:9px;font-size:15px;font-weight:500}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}.msg.warn{color:var(--mid)}.msg.mid{color:var(--mid)}
+.msg span:last-child{white-space:nowrap}
 .shake{animation:sh .35s}
 @keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.gl{display:grid;gap:9px;margin-top:6px}
-.g{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.g .w{position:relative;display:inline-grid}
-.g .w::after{content:"";position:absolute;left:2px;right:2px;bottom:-5px;height:3px;border-radius:2px;background:var(--c)}
-.g .t{margin-left:auto;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
-.g .t b{color:var(--ink);font-weight:600}
+.tries{display:grid;gap:6px;margin-top:8px}
+.tries div{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.tries s{text-decoration-color:var(--bad)}
 .hint{font-size:14px;background:var(--panel2);border-radius:10px;padding:8px 12px;margin-top:8px;display:flex;gap:8px;align-items:center}
 .hint svg{width:16px;height:16px;flex:none;color:var(--mid)}
 </style>
-    <section class="sec">
+    <section class="sec" id="routeSec">
       <div class="rh"><b>Rotan</b><span id="tries">3 hak kaldı</span></div>
       <div class="box" id="seq"></div>
       <div class="msg" id="msg" role="status" aria-live="polite"></div>
-      <div class="gl" id="guesses"></div>
+      <div class="tries" id="past"></div>
       <div id="hints"></div>
     </section>
 
 <style>
 .card{border:1.5px solid var(--okline);background:var(--okbg);border-radius:14px;padding:14px 16px 10px;margin:0 20px 16px}
 .card.bad{border-color:var(--badline);background:var(--badbg)}
+.card.mid{border-color:var(--rule);background:#1d1d20}
 .ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
-.ch b{color:var(--ok);font-weight:600;font-size:17px;line-height:1.3}
-.card.bad .ch b{color:var(--bad)}
+.ch b{font-weight:600;font-size:17px;line-height:1.3}
 .ch span{color:var(--mute);white-space:nowrap}
 .tl{list-style:none;margin:0;padding:0}
 .tl li{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px}
@@ -137,10 +149,24 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .tl .l .chip{font-size:17px;height:34px}
 .trap{font-size:14px;color:var(--mute);border-top:1px solid #ffffff18;margin-top:6px;padding-top:9px}
 .after{padding:0 20px 18px}
-.cd{font-size:14px;color:var(--mute);margin:10px 0 0;font-variant-numeric:tabular-nums;text-align:center}
-.cp{width:100%;font:14px/1.4 "Fira Sans",system-ui;border-radius:10px;padding:8px;border:1.5px solid var(--rule);background:#1d1d20;color:var(--ink);margin-top:8px}
 </style>
     <div id="result" hidden></div>
+
+<style>
+.sum{padding:4px 20px 18px}
+.sum h2{font-size:15px;font-weight:500;color:var(--mute);margin:6px 0 2px}
+.big{font-size:52px;font-weight:700;line-height:1}
+.big small{font-size:22px;color:var(--mute);font-weight:500}
+.rl{list-style:none;padding:0;margin:16px 0}
+.rl li{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--rule)}
+.rl li>i{align-self:stretch;border-radius:3px;background:var(--c)}
+.rl b{display:block;font-weight:600;font-size:15px;line-height:1.3}
+.rl small{color:var(--mute);font-size:13px}
+.rl .p{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.cd{font-size:14px;color:var(--mute);margin:12px 0 0;font-variant-numeric:tabular-nums;text-align:center}
+.cp{width:100%;font:14px/1.4 "Fira Sans",system-ui;border-radius:10px;padding:8px;border:1.5px solid var(--rule);background:#1d1d20;color:var(--ink);margin-top:8px}
+</style>
+    <div id="summary" hidden></div>
 
 <style>
 .pal{border-top:1px solid var(--rule);padding-top:16px}
@@ -166,11 +192,12 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .btn.pri{background:var(--btn);border-color:var(--btn);color:var(--btnink);font-weight:600}
 .btn.pri:hover:not(:disabled){background:#fff}
 .btn.pri:disabled{background:#5a5a60;border-color:#5a5a60;color:#c8c8cc;opacity:1}
+.btn.wide{width:100%}
 </style>
   <footer class="bar" id="bar">
     <button class="btn sq" id="bHint" title="İpucu al (−10 puan)" aria-label="İpucu al, eksi 10 puan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>−10</button>
-    <button class="btn sq" id="bGive" title="Cevabı göster" aria-label="Cevabı göster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button class="btn grow" id="bSkip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 5l10 7-10 7z"/><path d="M19 5v14" stroke-linecap="round"/></svg>Atla</button>
+    <button class="btn sq" id="bGive" title="Cevabı göster (0 puan)" aria-label="Cevabı göster, bu turdan 0 puan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="btn sq" id="bSkip" title="Bu turu atla (0 puan)" aria-label="Bu turu atla, 0 puan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 5l10 7-10 7z"/><path d="M19 5v14" stroke-linecap="round"/></svg>Atla</button>
     <button class="btn grow pri" id="bCheck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Kontrol et</button>
   </footer>
 </aside>
@@ -184,29 +211,30 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .dc p,.dc li{font-size:16px;margin:0 0 8px}
 .dc ul{padding-left:20px;margin:0}
 .dc .x{position:absolute;right:12px;top:12px}
-.ex{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0 12px}
 .small{font-size:13px;color:var(--mute)}
+.pt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:6px 0 4px;font-size:15px}
+.pt b{font-variant-numeric:tabular-nums;text-align:right}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
 .stats b{display:block;font-size:30px;font-weight:600}
 .stats span{font-size:13px;color:var(--mute)}
-.dist{display:grid;gap:6px;margin-top:8px}
-.dist div{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
-.dist span{background:var(--no);border-radius:6px;padding:2px 8px;text-align:right;font-weight:600;min-width:28px}
-.dist span.hi{background:var(--ok);color:#0d1a12}
+.hist{display:grid;gap:6px;margin-top:8px}
+.hist div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.hist span{background:var(--okline);color:var(--ink);border-radius:6px;padding:2px 8px;text-align:right;font-weight:600;min-width:36px}
 </style>
 <div class="dlg" id="dlgHelp" role="dialog" aria-modal="true" aria-labelledby="hTitle">
   <div class="dc">
     <button class="ib x" data-close aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2 id="hTitle">Nasıl oynanır</h2>
-    <p>Her gün herkes aynı iki istasyonu görür. Görevin, aralarındaki <b>en hızlı</b> yolculuğun hat sırasını bulmak. Üç hakkın var; harita rotayı sen bulana kadar hatları göstermez.</p>
-    <div class="ex g" id="exRow"></div>
+    <p>Her gün herkes aynı <b>5 turu</b> oynar. Her turda iki istasyon verilir; aralarındaki en hızlı yolculuğun hat sırasını bulmaya çalışırsın. Harita, tur bitene kadar hatları göstermez.</p>
     <ul>
-      <li>Hatları bineceğin sırayla seç. Aktarma istasyonlarını oyun kendisi bulur; başta ve sonda kısa bir yürüyüş serbest.</li>
-      <li>Her tahminden sonra rotanın süresini ve en hızlıya göre farkını görürsün.</li>
-      <li><b style="color:var(--ok)">Yeşil</b>: hat doğru sırada. <b style="color:var(--mid)">Sarı</b>: hat rotada var ama başka sırada. <b style="color:var(--mute)">Gri</b>: hat rotada yok.</li>
-      <li>En hızlıdan en fazla 1 dakika yavaş olan rota da doğru sayılır.</li>
-      <li>Puan: ilk denemede 100, ikincide 70, üçüncüde 40. Her ipucu 10 puan götürür.</li>
+      <li>Hatları bineceğin sırayla seç, örneğin M4 → Marmaray → M2. Aktarma istasyonlarını oyun kendisi bulur; başta ve sonda kısa bir yürüyüş serbest.</li>
+      <li><b>Çalışan her rota kabul edilir.</b> En hızlıya ne kadar yakınsa o kadar puan alır ve tur biter.</li>
+      <li><b>Bağlanmayan rota yanlıştır:</b> bir hak gider ve 15 puan düşer. Her turda 3 hakkın var.</li>
+      <li>Aynı rotayı ikinci kez denersen hak düşmez; başka bir rota denemen istenir.</li>
     </ul>
+    <h3>Puanlama</h3>
+    <div class="pt"><b>100</b><span>en hızlı rota (1 dakikaya kadar fark)</span><b>75</b><span>57 dakikalık yolculukta 8 dakika yavaş</span><b>40</b><span>13 dakikalık yolculukta 8 dakika yavaş</span><b>−15</b><span>her yanlış rota</span><b>−10</b><span>her ipucu</span><b>0</b><span>3 yanlış, pes etme ya da atlama</span></div>
+    <p class="small">Daha yavaş bir rotanın puanı, (en hızlı süre ÷ senin süren)² × 100 ile hesaplanır. Günün en yüksek puanı 500.</p>
     <h3>Süreler nasıl hesaplanıyor?</h3>
     <p>Süre = araçta geçen süre + aktarma yürüyüşü + ortalama bekleme (sefer aralığının yarısı, ilk binişte de). Hafta içi gündüz, aksaklıksız bir gün varsayılır.</p>
     <p class="small">Araç süreleri hatların yayımlanmış uçtan uca sürelerinden istasyonlar arası mesafeye göre dağıtıldı (Metro İstanbul, İETT, Şehir Hatları). Aktarma süreleri tahmini. İstasyon konumları ve hat geometrisi OpenStreetMap'ten, harita OpenFreeMap'ten. M12 hattı 19 Aralık 2026'da açılıyor ve o günden itibaren bulmacalarda yer alıyor.</p>
@@ -227,7 +255,7 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
   .logo{width:34px;height:34px}
   .name b{font-size:18px}
   .badge{padding:4px 9px}.badge b{font-size:14px}.badge span{font-size:12px}
-  .sec{padding:0 16px 12px}
+  .sec{padding:0 16px 12px}.dots{padding:0 16px 10px}
   .trip .st{font-size:21px;margin-bottom:6px}
   .card{margin:0 16px 12px}
   .bar{padding:10px 16px 12px}
@@ -394,13 +422,13 @@ const Engine = (() => {
   function explain(G, a, b, seq) {
     const serves = (cx, chip) => G.cxNodes[cx].some(n => G.chipOf[G.nodeLine[n]] === chip || G.xfer[n].some(([m]) => G.chipOf[G.nodeLine[m]] === chip));
     if (!seq.length) return 'Önce en az bir hat seç.';
-    if (!serves(a, seq[0])) return `${seq[0]} başlangıç istasyonundan geçmiyor.`;
+    if (!serves(a, seq[0])) return `ilk hat (${seq[0]}) başlangıç istasyonundan geçmiyor`;
     for (let i = 0; i < seq.length - 1; i++) {
-      if (seq[i] === seq[i + 1]) return `${seq[i]} art arda iki kez seçilmiş.`;
-      if (!(G.chipAdj[seq[i]] && G.chipAdj[seq[i]].has(seq[i + 1]))) return `${seq[i]} ile ${seq[i + 1]} arasında aktarma yok.`;
+      if (seq[i] === seq[i + 1]) return `${seq[i]} art arda iki kez seçilmiş`;
+      if (!(G.chipAdj[seq[i]] && G.chipAdj[seq[i]].has(seq[i + 1]))) return `${seq[i]} ile ${seq[i + 1]} arasında aktarma yok`;
     }
-    if (!serves(b, seq[seq.length - 1])) return `${seq[seq.length - 1]} varış istasyonundan geçmiyor.`;
-    return 'Bu sıra iki istasyonu birbirine bağlamıyor.';
+    if (!serves(b, seq[seq.length - 1])) return `son hat (${seq[seq.length - 1]}) varış istasyonuna gitmiyor`;
+    return 'bu hat sırası iki istasyonu birbirine bağlamıyor';
   }
 
   // seeded RNG: string hash (xmur3) -> mulberry32
@@ -439,7 +467,25 @@ const Engine = (() => {
     return guess.map((c, i) => opt[i] === c ? 'g' : opt.includes(c) ? 'y' : 'x');
   }
 
-  return { build, search, best, fewest, explain, pickPuzzle, mulberry32, seedFrom, colors };
+  /* n distinct puzzles from one random stream, easiest first (fewer lines, then shorter). */
+  function pickPuzzles(G, rng, n, opts = {}) {
+    const out = [], used = new Set();
+    for (let guard = 0; out.length < n && guard < 40; guard++) {
+      const p = pickPuzzle(G, rng, opts);
+      if (!p || used.has(p.a) || used.has(p.b)) continue;
+      used.add(p.a); used.add(p.b); out.push(p);
+    }
+    return out.sort((x, y) => x.opt.chips.length - y.opt.chips.length || x.opt.time - y.opt.time);
+  }
+
+  /* Points for a feasible route before penalties: 100 within a minute of the fastest, then (fastest / yours)^2, in steps of 5.
+     A route 8 minutes slower on a 13-minute trip earns 40; on a 57-minute trip, 75. */
+  function points(optTime, time) {
+    if (time <= optTime + 1.0001) return 100;
+    return Math.max(5, Math.round(100 * (optTime / time) ** 2 / 5) * 5);
+  }
+
+  return { build, search, best, fewest, explain, pickPuzzle, pickPuzzles, points, mulberry32, seedFrom, colors };
 })();
 
 
@@ -450,9 +496,9 @@ const net = JSON.parse(document.getElementById('net').textContent);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const EPOCH = '2026-12-15';
-const KEY = 'rotadle-v1', OLD_KEY = 'aktarma-ist-v1';
+const KEY = 'rotadle-v2';
 const SEED = 'aktarma-ist'; // DEĞİŞTİRME: bütün günlük bulmacalar değişir
-const PTS = [100, 70, 40];
+const ROUNDS = 5, TRIES = 3, PEN_BAD = 15, PEN_HINT = 10;
 
 /* ---------- dates ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -463,7 +509,7 @@ const trDate = (ds, o = { day: 'numeric', month: 'long' }) => new Date(ds + 'T12
 
 /* ---------- storage ---------- */
 let store = { days: {} };
-try { const s = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); if (s && s.days) store = s; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.days) store = s; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
 
 /* ---------- chips ---------- */
@@ -475,110 +521,140 @@ const isPill = c => ['marmaray', 'metrobus', 'ferry'].includes(chipKind[c]);
 const chipStyle = c => `background:${chipColor[c]};color:${textOn(chipColor[c])}`;
 const chipHTML = (c, cls = '') => `<span class="chip ${isPill(c) ? 'pill' : ''} ${cls}" style="${chipStyle(c)}">${esc(c)}</span>`;
 const ROWS = [['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M11', 'M12'], ['T1', 'T4', 'T5', 'F1', 'F2', 'F4'], ['Marmaray', 'Metrobüs', 'Vapur']];
-const FB = { g: 'var(--ok)', y: 'var(--mid)', x: 'var(--no)' };
 const ICON = {
   free: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c1.3 0 2.3-.4 3.1-1.2M13.4 8.2c.8-.8 1.8-1.2 3.1-1.2H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
   daily: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   start: '<svg viewBox="0 0 24 24"><path d="M6 21V4" stroke="#ddd" stroke-width="2" stroke-linecap="round"/><path d="M6 4h12l-3 4 3 4H6z" fill="#e5383b"/></svg>',
   end: '<svg viewBox="0 0 24 24"><path d="M5 21V4" stroke="#ddd" stroke-width="2" stroke-linecap="round"/><path d="M5 4h14v9H5z" fill="#fff"/><path d="M5 4h3.5v3H5zM12 4h3.5v3H12zM8.5 7H12v3H8.5zM15.5 7H19v3h-3.5zM5 10h3.5v3H5zM12 10h3.5v3H12z" fill="#111"/></svg>',
   bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
 };
-
-/* ---------- names ---------- */
-const cxChips = (G, i) => { const out = []; G.cxNodes[i].forEach(n => { const c = G.chipOf[G.nodeLine[n]]; if (!out.includes(c)) out.push(c); }); return out; };
+const cxName = i => net.complexes[i].n;
 const nodeName = n => net.nodes[n][0];
 
-/* ---------- state ---------- */
-let mode = 'daily', G, P, dateStr, seq = [], guesses = [], hintsUsed = 0, done = false, won = false;
-let free = { round: 1, total: 0 };
+/* ---------- state ----------
+   A day (or a free game) is 5 rounds. A round: att = attempts [{chips, key, r, why}], hints, st = play | won | lost, gave = shown/skipped. */
+let mode = 'daily', dateStr = today, G = null, puzzles = [], rounds = [], cur = 0, view = 'round', seq = [], boxMsg = null;
+const P = () => puzzles[cur], R = () => rounds[cur];
+const blank = () => ({ att: [], hints: 0, st: 'play', gave: false });
+const fastest = (rd, pz) => rd.st === 'won' && rd.route.time <= pz.opt.time + 1.0001;
+const badCount = rd => rd.att.filter(a => !a.r).length;
+const roundPts = (rd, pz) => rd.st !== 'won' ? 0 : Math.max(0, Engine.points(pz.opt.time, rd.route.time) - PEN_BAD * badCount(rd) - PEN_HINT * rd.hints);
+const total = () => rounds.reduce((s, rd, i) => s + roundPts(rd, puzzles[i]), 0);
+const roundClass = (rd, pz) => rd.st === 'play' ? '' : rd.st === 'lost' ? 'r' : fastest(rd, pz) ? 'g' : 'y';
 
+function attempt(rd, pz, chips) {
+  const r = Engine.search(G, pz.a, pz.b, chips);
+  const a = { chips, key: chips.join('>'), r, why: r ? null : Engine.explain(G, pz.a, pz.b, chips) };
+  rd.att.push(a);
+  if (r) { rd.st = 'won'; rd.route = r; }
+  else if (rd.att.length >= TRIES) rd.st = 'lost';
+  return a;
+}
+function setup(m, rng) {
+  mode = m; dateStr = today;
+  if (!G || G.dateStr !== dateStr) G = Engine.build(net, dateStr);
+  puzzles = Engine.pickPuzzles(G, rng, ROUNDS);
+  rounds = puzzles.map(blank); cur = 0; view = 'round'; seq = []; boxMsg = null;
+}
 function newDaily() {
-  mode = 'daily'; dateStr = today;
-  G = Engine.build(net, dateStr);
-  P = Engine.pickPuzzle(G, Engine.mulberry32(Engine.seedFrom(SEED + '|' + dateStr)));
-  seq = []; guesses = []; hintsUsed = 0; done = false; won = false;
+  setup('daily', Engine.mulberry32(Engine.seedFrom(SEED + '|' + today)));
   const rec = store.days[dateStr];
-  if (rec && rec.a === P.a && rec.b === P.b) {
-    hintsUsed = rec.hints || 0;
-    for (const g of rec.guesses || []) guesses.push(evalGuess(g));
-    done = !!rec.done; won = !!rec.won;
+  if (rec && JSON.stringify(rec.pairs) === JSON.stringify(puzzles.map(p => [p.a, p.b]))) {
+    rec.rounds.forEach((s, i) => {
+      const rd = rounds[i]; rd.hints = s.h || 0;
+      for (const c of s.att || []) if (rd.st === 'play') attempt(rd, puzzles[i], c);
+      if (s.st === 'lost' && rd.st === 'play') { rd.st = 'lost'; rd.gave = true; }
+    });
+    const open = rounds.findIndex(rd => rd.st === 'play');
+    if (open < 0) { cur = ROUNDS - 1; view = 'summary'; } else cur = open;
   }
   render(true);
 }
-function newFree(reset) {
-  mode = 'free'; dateStr = today;
-  if (reset) free = { round: 1, total: 0 };
-  G = G && G.dateStr === dateStr ? G : Engine.build(net, dateStr);
-  P = Engine.pickPuzzle(G, Engine.mulberry32((Math.random() * 2 ** 32) >>> 0));
-  seq = []; guesses = []; hintsUsed = 0; done = false; won = false;
-  render(true);
-}
-function evalGuess(chips) {
-  const r = Engine.search(G, P.a, P.b, chips);
-  const ok = !!r && r.time <= P.opt.time + 1.0001;
-  return { chips, r, ok, fb: ok ? chips.map(() => 'g') : Engine.colors(chips, P.opt.chips) };
-}
-const score = () => won ? Math.max(10, PTS[guesses.length - 1] - 10 * hintsUsed) : 0;
+function newFree() { setup('free', Engine.mulberry32((Math.random() * 2 ** 32) >>> 0)); render(true); }
 function persist() {
   if (mode !== 'daily') return;
-  store.days[dateStr] = { a: P.a, b: P.b, guesses: guesses.map(g => g.chips), hints: hintsUsed, done, won, score: score() };
+  store.days[dateStr] = { v: 2, pairs: puzzles.map(p => [p.a, p.b]), rounds: rounds.map(rd => ({ att: rd.att.map(a => a.chips), h: rd.hints, st: rd.st })), score: total(), done: rounds.every(rd => rd.st !== 'play') };
   save();
 }
 
 /* ---------- panel ---------- */
 function render(fit) {
-  const A = net.complexes[P.a], B = net.complexes[P.b];
+  const sum = view === 'summary';
+  $('sub').textContent = mode === 'daily' ? `İSTANBUL #${dayNo(dateStr)}` : 'SERBEST';
+  $('badge').innerHTML = sum ? `<b>Bitti</b><span>${total()} puan</span>` : `<b>Tur ${cur + 1}/${ROUNDS}</b><span>${total()} puan</span>`;
+  $('btnMode').innerHTML = mode === 'daily' ? ICON.free : ICON.daily;
+  const ml = mode === 'daily' ? 'Serbest moda geç' : 'Günün turlarına dön';
+  $('btnMode').setAttribute('aria-label', ml); $('btnMode').title = ml;
+  $('dots').innerHTML = rounds.map((rd, i) => `<i class="${roundClass(rd, puzzles[i]) || (i === cur && !sum ? 'cur' : '')}"></i>`).join('');
+  $('trip').hidden = sum; $('routeSec').hidden = sum; $('summary').hidden = !sum;
+  if (sum) { $('result').hidden = true; $('pal').hidden = true; $('bar').hidden = true; renderSummary(); drawMap(fit); return; }
+  const A = net.complexes[P().a], B = net.complexes[P().b];
   $('fromName').textContent = A.n; $('toName').textContent = B.n;
+  const lns = i => { const out = []; G.cxNodes[i].forEach(n => { const c = G.chipOf[G.nodeLine[n]]; if (!out.includes(c)) out.push(c); }); return out.map(c => `<span class="mini" style="${chipStyle(c)}">${esc(c)}</span>`).join(''); };
+  $('fromLines').innerHTML = lns(P().a); $('toLines').innerHTML = lns(P().b);
   const side = s => s === 'A' ? '<span style="background:#2a8c8c" title="Anadolu Yakası">AN</span>' : '<span style="background:#c4661f" title="Avrupa Yakası">AV</span>';
   $('yaka').innerHTML = A.side === B.side ? side(A.side) : side(A.side) + '→' + side(B.side);
-  $('badge').innerHTML = mode === 'daily' ? `<b>Gün #${dayNo(dateStr)}</b><span>${trDate(dateStr)}</span>` : `<b>Tur ${free.round}/5</b><span>Toplam ${free.total} puan</span>`;
-  $('btnMode').innerHTML = mode === 'daily' ? ICON.free : ICON.daily;
-  const ml = mode === 'daily' ? 'Serbest moda geç' : 'Günün rotasına dön';
-  $('btnMode').setAttribute('aria-label', ml); $('btnMode').title = ml;
-  $('bSkip').hidden = mode !== 'free';
-  renderSeq(); renderGuesses(); renderPalette(); renderHints(); renderResult();
+  renderRoute(); renderPalette(); renderHints(); renderResult();
   drawMap(fit);
 }
-function renderSeq() {
-  const el = $('seq');
-  let show = seq;
-  if (done) show = won ? guesses[guesses.length - 1].chips : (guesses.length ? guesses[guesses.length - 1].chips : []);
-  el.classList.toggle('ok', done && won); el.classList.toggle('bad', done && !won && show.length > 0);
-  el.innerHTML = show.length ? show.map((c, i) => `<span class="n">${i + 1}</span>${chipHTML(c)}`).join('') : `<span class="ph2">${done ? 'Tahmin yok' : 'Hat seçilmedi'}</span>`;
-  const left = 3 - guesses.length;
-  $('tries').textContent = done ? (won ? `${guesses.length}. denemede` : 'Bitti') : `${left} hak kaldı`;
-  $('bCheck').disabled = done || !seq.length;
-  $('bHint').disabled = done || hintsUsed >= 3; $('bGive').disabled = done; $('bSkip').disabled = done;
-}
-function renderGuesses() {
-  const list = guesses.filter(g => !g.ok);
-  $('guesses').innerHTML = list.map(g => {
-    const d = Math.max(1, Math.round(g.r.time - P.opt.time));
-    return `<div class="g">${g.chips.map((c, i) => `<span class="w" style="--c:${FB[g.fb[i]]}">${chipHTML(c, 'sm')}</span>`).join('')}<span class="t"><b>${Math.round(g.r.time)} dk</b> · +${d} dk</span></div>`;
-  }).join('');
+function renderRoute() {
+  const rd = R(), pz = P(), over = rd.st !== 'play';
+  const box = $('seq'), msg = $('msg');
+  let chips = seq, end = '';
+  box.className = 'box';
+  msg.className = 'msg';
+  if (over) {
+    const last = rd.att[rd.att.length - 1];
+    chips = rd.st === 'won' ? last.chips : (last ? last.chips : []);
+    if (rd.st === 'won') {
+      box.classList.add('ok'); end = `<span class="end">${Math.round(rd.route.time)} dk</span>`;
+      const pts = roundPts(rd, pz), extra = Math.max(1, Math.round(rd.route.time - pz.opt.time));
+      msg.classList.add('ok');
+      msg.innerHTML = fastest(rd, pz) ? `<span>Doğru! En hızlı rota bu</span><span>${pts} puan</span>` : `<span>Kabul edildi; en hızlıdan ${extra} dk yavaş</span><span>${pts} puan</span>`;
+    } else {
+      if (chips.length) box.classList.add('bad');
+      msg.classList.add('bad');
+      msg.innerHTML = `<span>${rd.gave ? 'Cevap gösterildi' : 'Üç hak da bitti'}</span><span>0 puan</span>`;
+    }
+  } else {
+    if (boxMsg) { box.classList.add(boxMsg.kind); msg.classList.add(boxMsg.kind); msg.innerHTML = `<span>${esc(boxMsg.text)}</span>${boxMsg.pen ? `<span>${boxMsg.pen}</span>` : ''}`; }
+    else msg.innerHTML = '';
+    if (seq.length) end = '<button class="end" id="bClear">Temizle</button>';
+  }
+  box.innerHTML = (chips.length ? chips.map((c, i) => `<span class="n">${i + 1}</span>${chipHTML(c)}`).join('') : `<span class="ph2">${over ? 'Tahmin yok' : 'Hat seçilmedi'}</span>`) + end;
+  if ($('bClear')) $('bClear').onclick = e => { e.stopPropagation(); seq = []; boxMsg = null; renderRoute(); };
+  const left = TRIES - rd.att.length;
+  $('tries').textContent = over ? (rd.st === 'won' ? `${rd.att.length}. denemede` : '0 hak kaldı') : `${left} hak kaldı`;
+  $('tries').className = !over && left === 1 ? 'out' : rd.st === 'lost' ? 'out' : '';
+  const wrong = rd.att.filter(a => !a.r && !(over && a === rd.att[rd.att.length - 1] && rd.st === 'lost'));
+  $('past').innerHTML = wrong.filter(a => !(boxMsg && !over && a === rd.att[rd.att.length - 1] && seq.join('>') === a.key)).map(a => `<div><s>${a.chips.map(c => chipHTML(c, 'sm')).join(' ')}</s><span>${esc(a.why)}</span></div>`).join('');
+  $('bCheck').disabled = over || !seq.length;
+  $('bHint').disabled = over || rd.hints >= 3; $('bGive').disabled = over; $('bSkip').disabled = over;
 }
 function renderPalette() {
-  $('pal').hidden = done; $('bar').hidden = done;
+  const over = R().st !== 'play';
+  $('pal').hidden = over; $('bar').hidden = over;
   $('palette').innerHTML = ROWS.map(cs => `<div class="row">${cs.map(c => {
     const lines = G.chipLines[c] || [];
     const open = lines.some(li => G.lineOpen[li]);
     const opens = !open && lines.map(li => net.lines[li].opens).filter(Boolean)[0];
     const tip = opens ? ` title="${esc(c)}, ${trDate(opens)} tarihinde açılıyor"` : '';
-    return `<button class="chip ${isPill(c) ? 'pill' : ''} ${opens ? 'soon' : ''}" style="${chipStyle(c)}" data-chip="${esc(c)}" ${open && !done ? '' : 'disabled'}${tip}>${esc(c)}${opens ? `<small>${trDate(opens, { day: 'numeric', month: 'short' })}</small>` : ''}</button>`;
+    return `<button class="chip ${isPill(c) ? 'pill' : ''} ${opens ? 'soon' : ''}" style="${chipStyle(c)}" data-chip="${esc(c)}" ${open ? '' : 'disabled'}${tip}>${esc(c)}${opens ? `<small>${trDate(opens, { day: 'numeric', month: 'short' })}</small>` : ''}</button>`;
   }).join('')}</div>`).join('');
 }
 function renderHints() {
-  const o = P.opt, H = [];
-  if (hintsUsed > 0) H.push(`Aktarma sayısı: <b>${o.chips.length - 1}</b> (${o.chips.length} hat)`);
-  if (hintsUsed > 1) H.push(`İlk hat: ${chipHTML(o.chips[0], 'sm')}`);
-  if (hintsUsed > 2) { const l = o.legs.find((x, i) => i && x.chip !== o.legs[i - 1].chip); H.push(`Bir aktarma noktası: <b>${esc(nodeName(l.from))}</b>`); }
-  $('hints').innerHTML = done ? '' : H.map(h => `<div class="hint">${ICON.bulb}<span>${h}</span></div>`).join('');
+  const o = P().opt, h = R().hints, H = [];
+  if (h > 0) H.push(`Aktarma sayısı: <b>${o.chips.length - 1}</b> (${o.chips.length} hat)`);
+  if (h > 1) H.push(`İlk hat: ${chipHTML(o.chips[0], 'sm')}`);
+  if (h > 2) { const l = o.legs.find((x, i) => i && x.chip !== o.legs[i - 1].chip); H.push(`Bir aktarma noktası: <b>${esc(nodeName(l.from))}</b>`); }
+  $('hints').innerHTML = R().st !== 'play' ? '' : H.map(x => `<div class="hint">${ICON.bulb}<span>${x}</span></div>`).join('');
 }
-function timeline(r) {
+function timeline(r, pz) {
   const rows = [];
   const st = (name, note, title) => `<li><div class="a"><i></i></div><div class="s">${esc(name)}${note ? ` <small${title ? ` title="${esc(title)}"` : ''}>${esc(note)}</small>` : ''}</div></li>`;
   const first = r.legs[0];
-  if (first.walk) rows.push(st(net.complexes[P.a].n, `${Math.round(first.walk)} dk yürü`));
+  if (first.walk) rows.push(st(cxName(pz.a), `${Math.round(first.walk)} dk yürü`));
   r.legs.forEach((l, i) => {
     const ln = net.lines[l.line];
     if (i === 0) rows.push(st(nodeName(l.from), `~${Math.round(l.wait)} dk bekleme`, 'Ortalama bekleme: sefer aralığının yarısı'));
@@ -587,77 +663,91 @@ function timeline(r) {
       const nm = nodeName(prev.to) === nodeName(l.from) ? nodeName(l.from) : `${nodeName(prev.to)} → ${nodeName(l.from)}`;
       rows.push(st(nm, `${Math.round(l.walk + l.wait)} dk ${same ? ln.id + ' trenine geç' : 'aktarma'}`, `${Math.round(l.walk)} dk yürüme + ~${Math.round(l.wait)} dk bekleme`));
     }
-    const stops = l.nodes.length - 1;
-    rows.push(`<li style="--c:${ln.color}"><div class="a"><span></span></div><div class="l">${chipHTML(l.chip)}<span>${Math.round(l.ride)} dk · ${stops} durak${ln.title ? ' · ' + esc(ln.title) : ''}</span></div></li>`);
+    rows.push(`<li style="--c:${ln.color}"><div class="a"><span></span></div><div class="l">${chipHTML(l.chip)}<span>${Math.round(l.ride)} dk · ${l.nodes.length - 1} durak${ln.title ? ' · ' + esc(ln.title) : ''}</span></div></li>`);
   });
   const last = r.legs[r.legs.length - 1];
-  rows.push(st(nodeName(last.to), r.walkOut ? `+${Math.round(r.walkOut)} dk yürü: ${net.complexes[P.b].n}` : ''));
+  rows.push(st(nodeName(last.to), r.walkOut ? `+${Math.round(r.walkOut)} dk yürü: ${cxName(pz.b)}` : ''));
   return rows.join('');
+}
+function renderResult() {
+  const el = $('result'), rd = R(), pz = P();
+  if (rd.st === 'play') { el.hidden = true; return; }
+  el.hidden = false;
+  const o = pz.opt, fast = fastest(rd, pz);
+  const kind = rd.st === 'lost' ? 'bad' : fast ? '' : 'mid';
+  const title = rd.st === 'lost' ? 'Doğru cevap' : fast ? 'En hızlı rota' : `En hızlı rota (seninki ${Math.round(rd.route.time)} dk)`;
+  const trap = pz.trap ? `<div class="trap">En az aktarmalı rota (${pz.few.chips.join(' → ')}) ${Math.round(pz.few.time)} dk sürüyor: ${Math.round(pz.few.time - o.time)} dk daha yavaş.</div>` : '';
+  const last = cur === ROUNDS - 1;
+  el.innerHTML = `<div class="card ${kind}"><div class="ch"><b>${title}</b><span>${Math.round(o.time)} dk</span></div><ol class="tl">${timeline(o, pz)}</ol>${trap}</div>
+    <div class="after"><button class="btn pri wide" id="bNext">${last ? 'Sonuçları gör' : 'Sonraki tur'}${ICON.next}</button></div>`;
+  $('bNext').onclick = next;
+  requestAnimationFrame(() => $('bNext').focus({ preventScroll: true }));
 }
 function shareText() {
   const head = mode === 'daily' ? `Rotadle İstanbul #${dayNo(dateStr)}` : 'Rotadle İstanbul (serbest)';
-  const sq = { g: '🟩', y: '🟨', x: '⬜' };
-  return `${head} · ${won ? guesses.length : 'X'}/3${hintsUsed ? ` · ${hintsUsed} ipucu` : ''}\n${guesses.map(g => g.fb.map(f => sq[f]).join('')).join('\n')}\n${net.complexes[P.a].n} → ${net.complexes[P.b].n} · ${Math.round(P.opt.time)} dk`;
+  const sq = { g: '🟩', y: '🟨', r: '🟥' };
+  return `${head} · ${total()}/${ROUNDS * 100}\n${rounds.map((rd, i) => sq[roundClass(rd, puzzles[i])] || '⬜').join('')}\n${rounds.map((rd, i) => roundPts(rd, puzzles[i])).join(' · ')}`;
 }
 let cdTimer = null;
-function renderResult() {
-  const el = $('result');
+function renderSummary() {
   clearInterval(cdTimer);
-  if (!done) { el.hidden = true; return; }
-  el.hidden = false;
-  const o = P.opt;
-  const head = won ? `Doğru! En hızlı rota bu · ${score()} puan` : 'Olmadı. En hızlı rota bu:';
-  const trap = P.trap ? `<div class="trap">En az aktarmalı rota (${P.few.chips.join(' → ')}) ${Math.round(P.few.time)} dk sürüyordu: ${Math.round(P.few.time - o.time)} dk daha yavaş.</div>` : '';
-  const btns = mode === 'free'
-    ? `<button class="btn pri" id="bNext" style="width:100%">${ICON.free.replace('<svg', '<svg width="20" height="20"')}${free.round < 5 ? 'Sonraki' : 'Yeniden oyna'}</button>`
-    : `<div style="display:flex;gap:8px"><button class="btn pri grow" id="bShare">Sonucu kopyala</button><button class="btn grow" id="bToFree">Serbest oyna</button></div><p class="cd" id="cd"></p>`;
-  el.innerHTML = `<div class="card ${won ? '' : 'bad'}"><div class="ch"><b>${head}</b><span>${Math.round(o.time)} dk</span></div><ol class="tl">${timeline(o)}</ol>${trap}</div>
-    <div class="after">${btns}<div id="cpWrap"></div>${mode === 'free' ? `<p class="cd">Toplam ${free.total} puan</p>` : ''}</div>`;
-  if ($('bShare')) $('bShare').onclick = async () => {
+  const col = { g: 'var(--ok)', y: 'var(--mid)', r: 'var(--bad)' };
+  const rows = rounds.map((rd, i) => {
+    const pz = puzzles[i], c = roundClass(rd, pz);
+    const how = rd.st === 'won' ? `${rd.att[rd.att.length - 1].chips.join(' → ')} · ${Math.round(rd.route.time)} dk${fastest(rd, pz) ? '' : ` (en hızlı ${Math.round(pz.opt.time)} dk)`}` : `Cevap: ${pz.opt.chips.join(' → ')} · ${Math.round(pz.opt.time)} dk`;
+    return `<li style="--c:${col[c]}"><i></i><div><b>${esc(cxName(pz.a))} → ${esc(cxName(pz.b))}</b><small>${esc(how)}</small></div><span class="p">${roundPts(rd, pz)}</span></li>`;
+  }).join('');
+  $('summary').innerHTML = `<div class="sum"><h2>${mode === 'daily' ? `Günün sonucu · ${trDate(dateStr)}` : 'Serbest oyun sonucu'}</h2><div class="big">${total()}<small> / ${ROUNDS * 100}</small></div><ol class="rl">${rows}</ol>
+    <div style="display:flex;gap:8px"><button class="btn pri grow" id="bShare">Sonucu kopyala</button><button class="btn grow" id="bAgain">${mode === 'daily' ? 'Serbest oyna' : 'Yeniden oyna'}</button></div>
+    <div id="cpWrap"></div>${mode === 'daily' ? '<p class="cd" id="cd"></p>' : ''}</div>`;
+  $('bShare').onclick = async () => {
     const t = shareText();
     try { await navigator.clipboard.writeText(t); $('bShare').textContent = 'Kopyalandı'; }
-    catch (e) { $('cpWrap').innerHTML = `<textarea class="cp" rows="5" readonly>${esc(t)}</textarea>`; $('cpWrap').firstChild.select(); }
+    catch (e) { $('cpWrap').innerHTML = `<textarea class="cp" rows="4" readonly>${esc(t)}</textarea>`; $('cpWrap').firstChild.select(); }
   };
-  if ($('bNext')) $('bNext').onclick = () => { if (free.round < 5) { free.round++; newFree(false); } else newFree(true); };
-  if ($('bToFree')) $('bToFree').onclick = () => newFree(true);
+  $('bAgain').onclick = newFree;
   if (mode === 'daily') {
-    const tick = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const s = Math.max(0, (m - n) / 1000 | 0); const c = $('cd'); if (c) c.textContent = `Yeni bulmaca ${pad(s / 3600 | 0)}:${pad(s % 3600 / 60 | 0)}:${pad(s % 60)} sonra`; };
+    const tick = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const s = Math.max(0, (m - n) / 1000 | 0); const c = $('cd'); if (c) c.textContent = `Yeni turlar ${pad(s / 3600 | 0)}:${pad(s % 3600 / 60 | 0)}:${pad(s % 60)} sonra`; };
     tick(); cdTimer = setInterval(tick, 1000);
   }
   $('scroll').scrollTop = 0;
 }
 
 /* ---------- actions ---------- */
-function say(t) { $('msg').textContent = t; }
+function shake() { $('seq').classList.remove('shake'); void $('seq').offsetWidth; $('seq').classList.add('shake'); }
 function addChip(c) {
-  if (done) return;
-  if (seq.length >= 5) return say('En fazla 5 hat seçebilirsin.');
-  if (seq[seq.length - 1] === c) return say(`${c} zaten son seçtiğin hat.`);
-  seq.push(c); say(''); renderSeq();
+  if (view !== 'round' || R().st !== 'play') return;
+  boxMsg = null;
+  if (seq.length >= 5) { boxMsg = { kind: 'warn', text: 'En fazla 5 hat seçebilirsin.' }; return renderRoute(); }
+  if (seq[seq.length - 1] === c) { boxMsg = { kind: 'warn', text: `${c} zaten son seçtiğin hat.` }; return renderRoute(); }
+  seq.push(c); renderRoute();
 }
-function finish() { if (mode === 'free') free.total += score(); persist(); render(true); }
 function check() {
-  if (done || !seq.length) return;
-  const g = evalGuess(seq.slice());
-  if (!g.r) { say(Engine.explain(G, P.a, P.b, seq) + ' Hak düşmedi.'); $('seq').classList.remove('shake'); void $('seq').offsetWidth; $('seq').classList.add('shake'); return; }
-  guesses.push(g); seq = [];
-  if (g.ok) { won = true; done = true; }
-  else if (guesses.length >= 3) done = true;
-  say(g.ok || done ? '' : `${Math.round(g.r.time)} dk. Daha hızlı bir rota var.`);
-  if (done) finish(); else { persist(); render(false); }
+  const rd = R();
+  if (view !== 'round' || rd.st !== 'play' || !seq.length) return;
+  const key = seq.join('>');
+  if (rd.att.some(a => a.key === key)) { boxMsg = { kind: 'warn', text: 'Bu rotayı zaten denedin, başka bir rota dene.' }; shake(); return renderRoute(); }
+  const a = attempt(rd, P(), seq.slice());
+  if (a.r) { seq = []; boxMsg = null; }
+  else { boxMsg = { kind: 'bad', text: 'Yanlış: ' + a.why, pen: `−${PEN_BAD} puan` }; shake(); }
+  persist();
+  if (rd.st !== 'play') { seq = []; boxMsg = null; render(true); } else render(false);
 }
-function giveUp() { if (done) return; done = true; won = false; say(''); finish(); }
-function skip() { if (mode !== 'free' || done) return; if (free.round < 5) { free.round++; newFree(false); } else newFree(true); }
-function hint() { if (done || hintsUsed >= 3) return; hintsUsed++; persist(); renderHints(); renderSeq(); }
+function giveUp() { const rd = R(); if (rd.st !== 'play') return; rd.st = 'lost'; rd.gave = true; seq = []; boxMsg = null; persist(); render(true); }
+function skip() { giveUp(); next(); }
+function next() {
+  if (cur < ROUNDS - 1) { cur++; seq = []; boxMsg = null; render(true); }
+  else { view = 'summary'; render(true); }
+}
+function hint() { const rd = R(); if (rd.st !== 'play' || rd.hints >= 3) return; rd.hints++; persist(); renderHints(); renderRoute(); }
 $('palette').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (b && !b.disabled) addChip(b.dataset.chip); });
 $('bCheck').onclick = check; $('bGive').onclick = giveUp; $('bHint').onclick = hint; $('bSkip').onclick = skip;
-$('seq').addEventListener('click', () => { if (!done && seq.length) { seq.pop(); say(''); renderSeq(); } });
-$('seq').title = 'Son hattı silmek için tıkla';
-$('btnMode').onclick = () => mode === 'daily' ? newFree(true) : newDaily();
+$('btnMode').onclick = () => mode === 'daily' ? newFree() : newDaily();
 document.addEventListener('keydown', e => {
   if (document.querySelector('.dlg.on')) { if (e.key === 'Escape') closeDlg(); return; }
-  if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') check();
-  if (e.key === 'Backspace' && !done) { seq.pop(); say(''); renderSeq(); }
+  if (view !== 'round') return;
+  if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') { if (R().st === 'play') check(); else next(); }
+  if (e.key === 'Backspace' && R().st === 'play' && seq.length) { seq.pop(); boxMsg = null; renderRoute(); }
 });
 
 /* ---------- dialogs ---------- */
@@ -666,18 +756,17 @@ function closeDlg() { document.querySelectorAll('.dlg.on').forEach(d => d.classL
 document.querySelectorAll('.dlg').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) closeDlg(); }));
 $('btnHelp').onclick = () => openDlg('dlgHelp');
 $('btnStats').onclick = () => { renderStats(); openDlg('dlgStats'); };
-$('exRow').innerHTML = ['M4', 'Marmaray', 'M2'].map((c, i) => `<span class="n">${i + 1}</span><span class="w" style="--c:${FB[['g', 'y', 'x'][i]]}">${chipHTML(c, 'sm')}</span>`).join('') + '<span class="small" style="margin-left:6px">Kadıköy → Taksim için bir tahmin</span>';
 function renderStats() {
-  const ds = Object.keys(store.days).sort();
-  const fin = ds.filter(d => store.days[d].done), wins = fin.filter(d => store.days[d].won);
-  let streak = 0; const cur = new Date(today + 'T12:00:00');
-  if (!(store.days[today] && store.days[today].won)) cur.setDate(cur.getDate() - 1);
-  while (store.days[localDate(cur)] && store.days[localDate(cur)].won) { streak++; cur.setDate(cur.getDate() - 1); }
-  const dist = [1, 2, 3].map(n => wins.filter(d => store.days[d].guesses.length === n).length), mx = Math.max(1, ...dist);
-  const tn = store.days[today] && store.days[today].won ? store.days[today].guesses.length : 0;
-  $('statsBody').innerHTML = `<div class="stats"><div><b>${fin.length}</b><span>oynanan</span></div><div><b>${fin.length ? Math.round(100 * wins.length / fin.length) : 0}</b><span>% kazanılan</span></div><div><b>${streak}</b><span>seri</span></div><div><b>${wins.reduce((s, d) => s + (store.days[d].score || 0), 0)}</b><span>toplam puan</span></div></div>
-  <h3>Kaçıncı denemede</h3><div class="dist">${dist.map((v, i) => `<div><b>${i + 1}</b><span class="${tn === i + 1 ? 'hi' : ''}" style="width:${Math.max(8, 100 * v / mx)}%">${v}</span></div>`).join('')}</div>
-  <p class="small" style="margin-top:14px">İstatistikler yalnızca bu tarayıcıda tutulur.</p>`;
+  const ds = Object.keys(store.days).filter(d => store.days[d].done).sort();
+  const scores = ds.map(d => store.days[d].score || 0);
+  let streak = 0; const c = new Date(today + 'T12:00:00');
+  if (!(store.days[today] && store.days[today].done)) c.setDate(c.getDate() - 1);
+  while (store.days[localDate(c)] && store.days[localDate(c)].done) { streak++; c.setDate(c.getDate() - 1); }
+  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+  const lastDays = ds.slice(-7);
+  $('statsBody').innerHTML = `<div class="stats"><div><b>${ds.length}</b><span>oynanan gün</span></div><div><b>${avg}</b><span>ortalama puan</span></div><div><b>${scores.length ? Math.max(...scores) : 0}</b><span>en iyi</span></div><div><b>${streak}</b><span>seri</span></div></div>
+  ${lastDays.length ? `<h3>Son günler</h3><div class="hist">${lastDays.map(d => `<div>${trDate(d, { day: 'numeric', month: 'short' })}<span style="width:${Math.max(10, (store.days[d].score || 0) / 5)}%">${store.days[d].score || 0}</span></div>`).join('')}</div>` : ''}
+  <p class="small" style="margin-top:14px">İstatistikler yalnızca bu tarayıcıda tutulur. Günün en yüksek puanı 500.</p>`;
 }
 
 /* ---------- map ---------- */
@@ -706,7 +795,7 @@ function initMap() {
         sources: {
           omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
           fsea: { type: 'geojson', data: sea }, fland: { type: 'geojson', data: land },
-          route: { type: 'geojson', data: EMPTY }, stops: { type: 'geojson', data: EMPTY },
+          route: { type: 'geojson', data: EMPTY }, mine: { type: 'geojson', data: EMPTY }, stops: { type: 'geojson', data: EMPTY },
         },
         layers: [
           { id: 'bg', type: 'background', paint: { 'background-color': COL.land } },
@@ -720,6 +809,7 @@ function initMap() {
           place('place-big', ['city', 'town', 'suburb'], 9, ['interpolate', ['linear'], ['zoom'], 9, 10, 14, 13]),
           place('place-small', ['quarter', 'neighbourhood'], 12.5, 11),
           { id: 'water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Italic'], 'text-size': 13, 'text-letter-spacing': 0.1 }, paint: { 'text-color': COL.waterLabel } },
+          { id: 'mine', type: 'line', source: 'mine', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e0e0e6', 'line-width': 3, 'line-dasharray': [1.2, 1.6], 'line-opacity': 0.85 } },
           { id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0b0b0c', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 6, 14, 12] } },
           { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3.5, 14, 7] } },
           { id: 'route-walk', type: 'line', source: 'route', filter: ['==', ['get', 'walk'], true], paint: { 'line-color': '#d0d0d6', 'line-width': 2.5, 'line-dasharray': [1, 1.6] } },
@@ -759,8 +849,7 @@ function useFallback() {
 }
 function marker(lnglat, html, cls) {
   const e = document.createElement('div'); e.className = cls; e.innerHTML = html;
-  const m = new maplibregl.Marker({ element: e, anchor: 'center' }).setLngLat(lnglat).addTo(map);
-  markers.push(m); return m;
+  markers.push(new maplibregl.Marker({ element: e, anchor: 'center' }).setLngLat(lnglat).addTo(map));
 }
 function segGeom(li, a, b) {
   const l = net.lines[li];
@@ -775,13 +864,20 @@ function segGeom(li, a, b) {
   const A = net.nodes[a], B = net.nodes[b];
   return [[A[1], A[2]], [B[1], B[2]]];
 }
+function legLine(l) {
+  let pts = [];
+  for (let k = 0; k < l.nodes.length - 1; k++) { const g = segGeom(l.line, l.nodes[k], l.nodes[k + 1]); pts = pts.concat(k ? g.slice(1) : g); }
+  return pts.map(p => ll(p[0], p[1]));
+}
 function fitPad() {
   const p = $('panel').getBoundingClientRect(), W = innerWidth, H = innerHeight;
-  if (W <= 760) return { top: 90, left: 80, right: 80, bottom: Math.min(H * .7, p.height) + 50 };
+  if (W <= 760) return { top: 90, left: 110, right: 110, bottom: Math.min(H * .7, p.height) + 50 };
   return { top: 120, bottom: 90, left: Math.min(W * .6, p.right) + 90, right: Math.max(90, Math.min(190, W * .12)) };
 }
+let lastFit = null;
 function fitTo(pts, maxZoom, animate) {
-  if (!map) return;
+  if (!map || !pts.length) return;
+  lastFit = [pts, maxZoom];
   const b = new maplibregl.LngLatBounds();
   pts.forEach(p => b.extend(p));
   try { map.fitBounds(b, { padding: fitPad(), maxZoom, duration: animate ? 700 : 0 }); }
@@ -791,35 +887,40 @@ function drawMap(fit) {
   if (!map) return;
   if (!styleReady || !map.getSource('route')) { pendingFit = !!fit || !!pendingFit; return; }
   markers.forEach(m => m.remove()); markers = [];
-  const feats = [], stops = [];
-  const A = cxLL(P.a), B = cxLL(P.b);
-  if (done) {
-    const o = P.opt;
-    o.legs.forEach((l, i) => {
-      let pts = [];
-      for (let k = 0; k < l.nodes.length - 1; k++) { const g = segGeom(l.line, l.nodes[k], l.nodes[k + 1]); pts = pts.concat(k ? g.slice(1) : g); }
-      feats.push({ type: 'Feature', properties: { color: net.lines[l.line].color }, geometry: { type: 'LineString', coordinates: pts.map(p => ll(p[0], p[1])) } });
-      l.nodes.forEach((n, k) => { const end = k === 0 || k === l.nodes.length - 1; stops.push({ type: 'Feature', properties: { big: end && (i > 0 || k > 0) && !(i === o.legs.length - 1 && k === l.nodes.length - 1) }, geometry: { type: 'Point', coordinates: nodeLL(n) } }); });
+  const feats = [], mine = [], stops = [], pts = [];
+  const addRoute = (r, a, b, labels, dots = true) => {
+    r.legs.forEach((l, i) => {
+      const coords = legLine(l);
+      feats.push({ type: 'Feature', properties: { color: net.lines[l.line].color }, geometry: { type: 'LineString', coordinates: coords } });
+      coords.forEach(c => pts.push(c));
+      if (dots) l.nodes.forEach((n, k) => stops.push({ type: 'Feature', properties: { big: (k === 0 && i > 0) || (k === l.nodes.length - 1 && i < r.legs.length - 1) }, geometry: { type: 'Point', coordinates: nodeLL(n) } }));
       if (i) {
-        const prev = o.legs[i - 1];
+        const prev = r.legs[i - 1];
         if (prev.to !== l.from) feats.push({ type: 'Feature', properties: { color: '#d0d0d6', walk: true }, geometry: { type: 'LineString', coordinates: [nodeLL(prev.to), nodeLL(l.from)] } });
-        marker(nodeLL(l.from), `<b>${esc(nodeName(l.from))}</b>`, 'tx');
+        if (labels) marker(nodeLL(l.from), `<b>${esc(nodeName(l.from))}</b>`, 'tx');
       }
     });
-    if (o.legs[0].walk) feats.push({ type: 'Feature', properties: { color: '#d0d0d6', walk: true }, geometry: { type: 'LineString', coordinates: [A, nodeLL(o.legs[0].from)] } });
-    if (o.walkOut) feats.push({ type: 'Feature', properties: { color: '#d0d0d6', walk: true }, geometry: { type: 'LineString', coordinates: [nodeLL(o.legs[o.legs.length - 1].to), B] } });
+    if (r.legs[0].walk) feats.push({ type: 'Feature', properties: { color: '#d0d0d6', walk: true }, geometry: { type: 'LineString', coordinates: [cxLL(a), nodeLL(r.legs[0].from)] } });
+    if (r.walkOut) feats.push({ type: 'Feature', properties: { color: '#d0d0d6', walk: true }, geometry: { type: 'LineString', coordinates: [nodeLL(r.legs[r.legs.length - 1].to), cxLL(b)] } });
+  };
+  if (view === 'summary') {
+    puzzles.forEach(pz => { addRoute(pz.opt, pz.a, pz.b, false, false); pts.push(cxLL(pz.a), cxLL(pz.b)); stops.push({ type: 'Feature', properties: { big: true }, geometry: { type: 'Point', coordinates: cxLL(pz.a) } }, { type: 'Feature', properties: { big: true }, geometry: { type: 'Point', coordinates: cxLL(pz.b) } }); });
+  } else {
+    const pz = P(), rd = R(), A = cxLL(pz.a), B = cxLL(pz.b);
+    pts.push(A, B);
+    if (rd.st !== 'play') {
+      addRoute(pz.opt, pz.a, pz.b, true);
+      if (rd.st === 'won' && !fastest(rd, pz)) rd.route.legs.forEach(l => { const c = legLine(l); mine.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } }); c.forEach(x => pts.push(x)); });
+    }
+    marker(A, `<div class="tag">${ICON.start}Başlangıç</div><i></i><b>${esc(cxName(pz.a))}</b>`, 'mk');
+    marker(B, `<div class="tag">${ICON.end}Varış</div><i></i><b>${esc(cxName(pz.b))}</b>`, 'mk');
   }
   map.getSource('route').setData({ type: 'FeatureCollection', features: feats });
+  map.getSource('mine').setData({ type: 'FeatureCollection', features: mine });
   map.getSource('stops').setData({ type: 'FeatureCollection', features: stops });
-  marker(A, `<div class="tag">${ICON.start}Başlangıç</div><i></i><b>${esc(net.complexes[P.a].n)}</b>`, 'mk');
-  marker(B, `<div class="tag">${ICON.end}Varış</div><i></i><b>${esc(net.complexes[P.b].n)}</b>`, 'mk');
-  if (fit) {
-    const pts = [A, B];
-    if (done) P.opt.legs.forEach(l => l.nodes.forEach(n => pts.push(nodeLL(n))));
-    fitTo(pts, done ? 14 : 12.5, done);
-  }
+  if (fit) fitTo(pts, view === 'round' && R().st === 'play' ? 12.5 : 14, view !== 'round' || R().st !== 'play');
 }
-addEventListener('resize', () => { if (map && P) fitTo(done ? P.opt.legs.flatMap(l => l.nodes.map(nodeLL)).concat([cxLL(P.a), cxLL(P.b)]) : [cxLL(P.a), cxLL(P.b)], done ? 14 : 12.5, false); });
+addEventListener('resize', () => { if (lastFit) fitTo(lastFit[0], lastFit[1], false); });
 
 /* ---------- start ---------- */
 initMap();

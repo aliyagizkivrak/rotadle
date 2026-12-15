@@ -46,7 +46,7 @@ check('Kadıköy → Taksim, M4 → Marmaray → M2 = 43 dk', () => {
   assert.strictEqual(Math.round(r.time), 43);
 });
 check('Bağlanmayan sıra açıklanır', () => {
-  assert.strictEqual(E.explain(G, cx(G, 'Kadıköy'), cx(G, 'Taksim'), ['M4', 'M2']), 'M4 ile M2 arasında aktarma yok.');
+  assert.strictEqual(E.explain(G, cx(G, 'Kadıköy'), cx(G, 'Taksim'), ['M4', 'M2']), 'M4 ile M2 arasında aktarma yok');
   assert.strictEqual(E.search(G, cx(G, 'Kadıköy'), cx(G, 'Taksim'), ['M4', 'M2']), null);
 });
 
@@ -57,21 +57,32 @@ check('M12 19 Aralık 2026\'dan önce kapalı, sonra açık', () => {
   assert.ok(E.best(after, cx(after, 'Ataşehir'), cx(after, 'Yenikapı')));
 });
 
-console.log('Günlük bulmaca');
+console.log('Puanlama');
+check('En hızlıya 1 dk yakın 100, yavaş rotalar (en hızlı / senin)² ile', () => {
+  assert.strictEqual(E.points(57, 57), 100);
+  assert.strictEqual(E.points(57, 58), 100);
+  assert.strictEqual(E.points(13, 21), 40);
+  assert.strictEqual(E.points(57, 65), 75);
+});
+
+console.log('Günlük turlar');
 const SEED = 'aktarma-ist'; // index.html ile aynı olmalı
-const daily = ds => { const g = E.build(net, ds); return [g, E.pickPuzzle(g, E.mulberry32(E.seedFrom(SEED + '|' + ds)))]; };
-check('15 Aralık 2026: Bağcılar Meydan → 15 Temmuz Şehitler Köprüsü', () => {
-  const [, p] = daily('2026-12-15');
-  assert.strictEqual(net.complexes[p.a].n, 'Bağcılar Meydan');
-  assert.strictEqual(net.complexes[p.b].n, '15 Temmuz Şehitler Köprüsü');
+const daily = ds => { const g = E.build(net, ds); return E.pickPuzzles(g, E.mulberry32(E.seedFrom(SEED + '|' + ds)), 5); };
+check('15 Aralık 2026: 5 farklı tur, hepsi 2-3 hatlı ve 25-70 dk', () => {
+  const ps = daily('2026-12-15');
+  assert.strictEqual(ps.length, 5);
+  const ends = new Set(ps.flatMap(p => [p.a, p.b]));
+  assert.strictEqual(ends.size, 10);
+  for (const p of ps) { assert.ok(p.opt.chips.length >= 2 && p.opt.chips.length <= 3); assert.ok(p.opt.time >= 25 && p.opt.time <= 70); }
 });
 
 if (process.argv.includes('--takvim')) {
-  console.log('\nÖnümüzdeki 14 gün (cevap içerir)');
+  console.log('\nÖnümüzdeki 7 gün (cevap içerir)');
   const d = new Date('2026-12-15T12:00:00');
-  for (let i = 0; i < 14; i++, d.setDate(d.getDate() + 1)) {
-    const ds = d.toISOString().slice(0, 10), [, p] = daily(ds);
-    console.log(`  ${ds}  ${net.complexes[p.a].n} → ${net.complexes[p.b].n}  |  ${p.opt.chips.join(' → ')}  ${Math.round(p.opt.time)} dk`);
+  for (let i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) {
+    const ds = d.toISOString().slice(0, 10);
+    console.log('  ' + ds);
+    daily(ds).forEach((p, k) => console.log(`    ${k + 1}. ${net.complexes[p.a].n} → ${net.complexes[p.b].n}  |  ${p.opt.chips.join(' → ')}  ${Math.round(p.opt.time)} dk`));
   }
 }
 

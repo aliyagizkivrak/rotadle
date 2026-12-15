@@ -8,12 +8,12 @@
 
 ## Nasıl oynanır
 
-- Hatları bineceğin sırayla seç, örneğin `M4 → Marmaray → M2`. Aktarma istasyonlarını oyun kendisi bulur.
-- Her tahminden sonra rotanın süresini ve en hızlıya göre farkını görürsün.
-- Yeşil: hat doğru sırada. Sarı: rotada var ama başka sırada. Gri: rotada yok.
-- En hızlıdan en fazla 1 dakika yavaş olan rota da doğru sayılır.
-- Puan: ilk denemede 100, ikincide 70, üçüncüde 40; her ipucu −10.
-- Günün bulmacasının yanında 5 turluk serbest mod da var.
+- Her gün herkes aynı 5 turu oynar; günün en yüksek puanı 500. Ayrıca rastgele 5 turluk serbest mod var.
+- Her turda iki istasyon verilir. Hatları bineceğin sırayla seç, örneğin `M4 → Marmaray → M2`. Aktarma istasyonlarını oyun kendisi bulur.
+- Çalışan her rota kabul edilir ve tur biter. Puan en hızlıya yakınlığa göre: 1 dakikaya kadar fark 100, daha yavaşsa (en hızlı süre ÷ senin süren)² × 100.
+- Bağlanmayan rota yanlıştır: bir hak gider, 15 puan düşer. Her turda 3 hak var. Aynı rotayı tekrar denemek hak yemez.
+- İpucu 10 puan götürür; pes etmek ya da atlamak turdan 0 puan alır.
+- Harita tur bitene kadar hatları göstermez; bitince en hızlı rota çizilir.
 
 ## Süre modeli
 

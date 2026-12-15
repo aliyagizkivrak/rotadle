@@ -153,13 +153,13 @@ const Engine = (() => {
   function explain(G, a, b, seq) {
     const serves = (cx, chip) => G.cxNodes[cx].some(n => G.chipOf[G.nodeLine[n]] === chip || G.xfer[n].some(([m]) => G.chipOf[G.nodeLine[m]] === chip));
     if (!seq.length) return 'Önce en az bir hat seç.';
-    if (!serves(a, seq[0])) return `${seq[0]} başlangıç istasyonundan geçmiyor.`;
+    if (!serves(a, seq[0])) return `ilk hat (${seq[0]}) başlangıç istasyonundan geçmiyor`;
     for (let i = 0; i < seq.length - 1; i++) {
-      if (seq[i] === seq[i + 1]) return `${seq[i]} art arda iki kez seçilmiş.`;
-      if (!(G.chipAdj[seq[i]] && G.chipAdj[seq[i]].has(seq[i + 1]))) return `${seq[i]} ile ${seq[i + 1]} arasında aktarma yok.`;
+      if (seq[i] === seq[i + 1]) return `${seq[i]} art arda iki kez seçilmiş`;
+      if (!(G.chipAdj[seq[i]] && G.chipAdj[seq[i]].has(seq[i + 1]))) return `${seq[i]} ile ${seq[i + 1]} arasında aktarma yok`;
     }
-    if (!serves(b, seq[seq.length - 1])) return `${seq[seq.length - 1]} varış istasyonundan geçmiyor.`;
-    return 'Bu sıra iki istasyonu birbirine bağlamıyor.';
+    if (!serves(b, seq[seq.length - 1])) return `son hat (${seq[seq.length - 1]}) varış istasyonuna gitmiyor`;
+    return 'bu hat sırası iki istasyonu birbirine bağlamıyor';
   }
 
   // seeded RNG: string hash (xmur3) -> mulberry32
@@ -198,6 +198,24 @@ const Engine = (() => {
     return guess.map((c, i) => opt[i] === c ? 'g' : opt.includes(c) ? 'y' : 'x');
   }
 
-  return { build, search, best, fewest, explain, pickPuzzle, mulberry32, seedFrom, colors };
+  /* n distinct puzzles from one random stream, easiest first (fewer lines, then shorter). */
+  function pickPuzzles(G, rng, n, opts = {}) {
+    const out = [], used = new Set();
+    for (let guard = 0; out.length < n && guard < 40; guard++) {
+      const p = pickPuzzle(G, rng, opts);
+      if (!p || used.has(p.a) || used.has(p.b)) continue;
+      used.add(p.a); used.add(p.b); out.push(p);
+    }
+    return out.sort((x, y) => x.opt.chips.length - y.opt.chips.length || x.opt.time - y.opt.time);
+  }
+
+  /* Points for a feasible route before penalties: 100 within a minute of the fastest, then (fastest / yours)^2, in steps of 5.
+     A route 8 minutes slower on a 13-minute trip earns 40; on a 57-minute trip, 75. */
+  function points(optTime, time) {
+    if (time <= optTime + 1.0001) return 100;
+    return Math.max(5, Math.round(100 * (optTime / time) ** 2 / 5) * 5);
+  }
+
+  return { build, search, best, fewest, explain, pickPuzzle, pickPuzzles, points, mulberry32, seedFrom, colors };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
