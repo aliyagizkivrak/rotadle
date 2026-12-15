@@ -44,10 +44,28 @@ node test.js --takvim    # önümüzdeki 14 günün bulmacaları (cevap içerir)
 | `build_data.py` | `net.json`'u ham verilerden üreten betik (aşağıdaki nota bak) |
 | `assemble.py` | `index.html`'i birleştirir |
 | `test.js` | Bilinen rotalar ve bulmacalar için testler |
+| `supabase.sql` | Oyuncu karşılaştırması için veritabanı kurulumu |
+| `scores.json` | Supabase adresi ve publishable key (senin oluşturduğun dosya, zip'te yok) |
 
 `build_data.py` şu an ham verileri ayrı bir klasörden (`ext/`) okuyor ve o klasör repoda yok. Ağı güncellemek için giriş kısmını kendi OpenStreetMap (Overpass) sorgunla değiştirmen gerekiyor.
 
 Günlük bulmaca, `page.tmpl.html` ve `test.js` içindeki `SEED` sabitinden ve tarihten üretilir. `SEED`'i, ağ verisini ya da bulmaca filtrelerini değiştirmek bütün geçmiş ve gelecek bulmacaları değiştirir.
+
+## Oyuncu karşılaştırması (isteğe bağlı)
+
+Günün 5 turu bitince oyun, puanı o gün oynayan herkesin puanıyla karşılaştırır: "Bugün oynayanların %63'ünden daha iyi yaptın" ve puan dağılımı eğrisi. Bunun için puanların toplandığı küçük bir veritabanı gerekiyor; ücretsiz bir [Supabase](https://supabase.com) projesi yeterli. Ayar yapılmazsa bu bölüm görünmez, oyunun geri kalanı aynen çalışır.
+
+1. supabase.com'da GitHub hesabınla giriş yap ve yeni bir proje aç. Bölge olarak Türkiye'ye yakın olan Frankfurt'u seç.
+2. Panelde **SQL Editor**'ı aç, `supabase.sql` dosyasının içeriğini yapıştır ve **Run**'a bas. Bu, `scores` tablosunu, yalnızca puan eklemeye izin veren kuralı ve dağılımı döndüren fonksiyonu kurar.
+3. Projenin adresini (`https://....supabase.co`) ve **publishable key**'ini (`sb_publishable_...` ile başlar) kopyala. İkisi de panelin üstündeki **Connect** düğmesinde ve proje ayarlarındaki API Keys sayfasında duruyor. `sb_secret_` ile başlayan anahtarı asla kullanma.
+4. Repo klasöründe `scores.json` adında bir dosya oluştur:
+   ```json
+   {"url": "https://....supabase.co", "key": "sb_publishable_..."}
+   ```
+   `assemble.py` bu ayarları sayfaya yerleştirir. Dosya güncelleme zip'lerinde yer almadığı için zip'i açınca silinmez.
+5. `python3 assemble.py`, `node test.js`, sonra commit ve push.
+
+Publishable key sayfada herkese açık durur; bu normaldir, çünkü tabloda satır düzeyinde güvenlik açık ve anonim kullanıcı yalnızca bugünün puanını ekleyebilir, satırları okuyamaz. Her tarayıcı her gün tek puan gönderir. Kötü niyetli biri API'ye elle sahte puan gönderebilir; puanlar 0–500 aralığı ve 5'in katlarıyla sınırlı olduğu için etkisi sınırlı kalır.
 
 ## Veri kaynakları ve lisanslar
 

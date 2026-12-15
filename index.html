@@ -60,14 +60,10 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .badge span{font-size:13px;color:var(--mute)}
 .sec{padding:0 20px 16px}
 .lbl{font-size:13px;font-weight:600;letter-spacing:.02em}
-.trip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-bottom:1px solid var(--rule)}
-.trip .st{font-size:26px;font-weight:600;line-height:1.15;margin:2px 0 8px}
-.lns{display:flex;flex-wrap:wrap;gap:4px;margin:-4px 0 10px}
-.mini{font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px}
-.yaka{grid-column:2;grid-row:1/7;text-align:right;padding-top:2px}
-.yaka .lbl{color:var(--mute)}
-.yb{display:flex;gap:4px;justify-content:flex-end;align-items:center;margin-top:4px;color:var(--mute);font-size:13px}
-.yb span{min-width:40px;height:40px;padding:0 8px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff}
+.trip{border-bottom:1px solid var(--rule)}
+.trip .lbl{display:block}
+.trip .st{font-size:26px;font-weight:600;line-height:1.15;margin:2px 0 14px}
+.trip .st:last-child{margin-bottom:4px}
 .dots{display:flex;gap:6px;padding:0 20px 14px}
 .dots i{flex:1;height:5px;border-radius:3px;background:var(--rule)}
 .dots i.cur{background:var(--ink)}
@@ -87,11 +83,8 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
     <section class="sec trip" id="trip">
       <span class="lbl" style="color:var(--from)">NEREDEN</span>
       <div class="st" id="fromName">…</div>
-      <div class="lns" id="fromLines"></div>
       <span class="lbl" style="color:var(--to)">NEREYE</span>
       <div class="st" id="toName">…</div>
-      <div class="lns" id="toLines"></div>
-      <div class="yaka"><span class="lbl">YAKA</span><div class="yb" id="yaka"></div></div>
     </section>
 
 <style>
@@ -163,6 +156,11 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .rl b{display:block;font-weight:600;font-size:15px;line-height:1.3}
 .rl small{color:var(--mute);font-size:13px}
 .rl .p{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.cmp{margin:14px 0 4px;padding:12px 14px 6px;background:#1d1d20;border:1px solid var(--rule);border-radius:12px}
+.cmp p{margin:0 0 6px;font-size:15px}
+.cmp p b{font-size:20px;color:var(--mid)}
+.cmp svg{display:block;width:100%;height:auto}
+.cmp small{display:block;color:var(--mute);font-size:13px;margin:2px 0 6px}
 .cd{font-size:14px;color:var(--mute);margin:12px 0 0;font-variant-numeric:tabular-nums;text-align:center}
 .cp{width:100%;font:14px/1.4 "Fira Sans",system-ui;border-radius:10px;padding:8px;border:1.5px solid var(--rule);background:#1d1d20;color:var(--ink);margin-top:8px}
 </style>
@@ -499,6 +497,10 @@ const EPOCH = '2026-12-15';
 const KEY = 'rotadle-v2';
 const SEED = 'aktarma-ist'; // DEĞİŞTİRME: bütün günlük bulmacalar değişir
 const ROUNDS = 5, TRIES = 3, PEN_BAD = 15, PEN_HINT = 10;
+// Oyuncu karşılaştırması: assemble.py bunu scores.json dosyasından doldurur (README → "Oyuncu karşılaştırması").
+// Dosya yoksa karşılaştırma bölümü görünmez, oyun yine çalışır.
+const SCORES = {"url": "https://ekdmetcjywclwtjucgdj.supabase.co", "key": "sb_publishable_2znmRcEGSvYRfem0mcYEJA_p_5cMbzp"};
+const MIN_PLAYERS = 5;
 
 /* ---------- dates ---------- */
 const pad = n => String(n).padStart(2, '0');
@@ -591,10 +593,6 @@ function render(fit) {
   if (sum) { $('result').hidden = true; $('pal').hidden = true; $('bar').hidden = true; renderSummary(); drawMap(fit); return; }
   const A = net.complexes[P().a], B = net.complexes[P().b];
   $('fromName').textContent = A.n; $('toName').textContent = B.n;
-  const lns = i => { const out = []; G.cxNodes[i].forEach(n => { const c = G.chipOf[G.nodeLine[n]]; if (!out.includes(c)) out.push(c); }); return out.map(c => `<span class="mini" style="${chipStyle(c)}">${esc(c)}</span>`).join(''); };
-  $('fromLines').innerHTML = lns(P().a); $('toLines').innerHTML = lns(P().b);
-  const side = s => s === 'A' ? '<span style="background:#2a8c8c" title="Anadolu Yakası">AN</span>' : '<span style="background:#c4661f" title="Avrupa Yakası">AV</span>';
-  $('yaka').innerHTML = A.side === B.side ? side(A.side) : side(A.side) + '→' + side(B.side);
   renderRoute(); renderPalette(); renderHints(); renderResult();
   drawMap(fit);
 }
@@ -697,7 +695,7 @@ function renderSummary() {
     const how = rd.st === 'won' ? `${rd.att[rd.att.length - 1].chips.join(' → ')} · ${Math.round(rd.route.time)} dk${fastest(rd, pz) ? '' : ` (en hızlı ${Math.round(pz.opt.time)} dk)`}` : `Cevap: ${pz.opt.chips.join(' → ')} · ${Math.round(pz.opt.time)} dk`;
     return `<li style="--c:${col[c]}"><i></i><div><b>${esc(cxName(pz.a))} → ${esc(cxName(pz.b))}</b><small>${esc(how)}</small></div><span class="p">${roundPts(rd, pz)}</span></li>`;
   }).join('');
-  $('summary').innerHTML = `<div class="sum"><h2>${mode === 'daily' ? `Günün sonucu · ${trDate(dateStr)}` : 'Serbest oyun sonucu'}</h2><div class="big">${total()}<small> / ${ROUNDS * 100}</small></div><ol class="rl">${rows}</ol>
+  $('summary').innerHTML = `<div class="sum"><h2>${mode === 'daily' ? `Günün sonucu · ${trDate(dateStr)}` : 'Serbest oyun sonucu'}</h2><div class="big">${total()}<small> / ${ROUNDS * 100}</small></div>${mode === 'daily' && SCORES.url ? '<div class="cmp" id="cmp"><small>Diğer oyuncularla karşılaştırılıyor…</small></div>' : ''}<ol class="rl">${rows}</ol>
     <div style="display:flex;gap:8px"><button class="btn pri grow" id="bShare">Sonucu kopyala</button><button class="btn grow" id="bAgain">${mode === 'daily' ? 'Serbest oyna' : 'Yeniden oyna'}</button></div>
     <div id="cpWrap"></div>${mode === 'daily' ? '<p class="cd" id="cd"></p>' : ''}</div>`;
   $('bShare').onclick = async () => {
@@ -706,11 +704,75 @@ function renderSummary() {
     catch (e) { $('cpWrap').innerHTML = `<textarea class="cp" rows="4" readonly>${esc(t)}</textarea>`; $('cpWrap').firstChild.select(); }
   };
   $('bAgain').onclick = newFree;
+  if (mode === 'daily' && SCORES.url) compare();
   if (mode === 'daily') {
     const tick = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const s = Math.max(0, (m - n) / 1000 | 0); const c = $('cd'); if (c) c.textContent = `Yeni turlar ${pad(s / 3600 | 0)}:${pad(s % 3600 / 60 | 0)}:${pad(s % 60)} sonra`; };
     tick(); cdTimer = setInterval(tick, 1000);
   }
   $('scroll').scrollTop = 0;
+}
+
+/* ---------- comparison with other players (Supabase) ---------- */
+const playerId = () => {
+  try {
+    let id = localStorage.getItem('rotadle-player');
+    if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)); localStorage.setItem('rotadle-player', id); }
+    return id;
+  } catch (e) { return null; }
+};
+const api = (path, body, extra = {}) => fetch(SCORES.url.replace(/\/$/, '') + path, { method: 'POST', headers: { apikey: SCORES.key, 'Content-Type': 'application/json', ...extra }, body: JSON.stringify(body) });
+async function sendScore() {
+  const rec = store.days[dateStr], id = playerId();
+  if (!rec || !rec.done || rec.sent || !id) return;
+  const res = await api('/rest/v1/scores', { day: dateStr, player: id, score: total(), rounds: rounds.map((rd, i) => roundPts(rd, puzzles[i])) }, { Prefer: 'return=minimal' });
+  if (res.ok || res.status === 409) { rec.sent = true; save(); }
+}
+// "%72'sinden": the ending follows the last word of the number as it is read aloud.
+const SUF = { 0: 'ından', 1: 'inden', 2: 'sinden', 3: 'ünden', 4: 'ünden', 5: 'inden', 6: 'sından', 7: 'sinden', 8: 'inden', 9: 'undan' };
+const SUF10 = { 1: 'undan', 2: 'sinden', 3: 'undan', 4: 'ından', 5: 'sinden', 6: 'ından', 7: 'inden', 8: 'inden', 9: 'ından' };
+const pctSuffix = p => p === 100 ? 'ünden' : p === 0 ? 'ından' : p % 10 ? SUF[p % 10] : SUF10[p / 10];
+function curveSVG(hist, mine) {
+  const W = 352, H = 124, top = 22, base = 100, bw = 28;
+  const xs = Array.from({ length: 101 }, (_, i) => i * 5);
+  const dens = xs.map(x => hist.reduce((a, h) => a + h.n * Math.exp(-((x - h.score) ** 2) / (2 * bw * bw)), 0));
+  const mx = Math.max(...dens) || 1;
+  const X = s => (s / 500 * (W - 16) + 8), Y = d => base - (base - top) * d / mx;
+  const line = 'M' + xs.map((x, i) => `${X(x).toFixed(1)} ${Y(dens[i]).toFixed(1)}`).join('L');
+  const area = `${line}L${X(500)} ${base}L${X(0)} ${base}Z`;
+  const my = Y(dens[Math.round(mine / 5)]), mxp = X(mine);
+  const ticks = [0, 100, 200, 300, 400, 500].map(t => `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#9c9ca5">${t}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Bugünkü puanların dağılımı ve senin puanın">
+    <defs><clipPath id="cmpL"><rect x="0" y="0" width="${mxp}" height="${H}"/></clipPath></defs>
+    <path d="${area}" fill="#ffffff" fill-opacity=".08"/>
+    <path d="${area}" fill="#f2c230" fill-opacity=".35" clip-path="url(#cmpL)"/>
+    <path d="${line}" fill="none" stroke="#d9d9de" stroke-width="1.6"/>
+    <line x1="${X(0)}" x2="${X(500)}" y1="${base}" y2="${base}" stroke="#38383d"/>
+    <line x1="${mxp}" x2="${mxp}" y1="${top - 8}" y2="${base}" stroke="#f2c230" stroke-width="2"/>
+    <circle cx="${mxp}" cy="${my}" r="4.5" fill="#f2c230" stroke="#1d1d20" stroke-width="2"/>
+    <text x="${Math.min(W - 20, Math.max(20, mxp))}" y="${top - 11}" text-anchor="middle" font-size="12" font-weight="600" fill="#f3f3f5">Sen · ${mine}</text>
+    ${ticks}</svg>`;
+}
+async function compare() {
+  const el = () => $('cmp');
+  try {
+    await sendScore().catch(() => {});
+    const res = await api('/rest/v1/rpc/score_histogram', { d: dateStr });
+    if (!res.ok) throw new Error(res.status);
+    const hist = (await res.json()).map(h => ({ score: +h.score, n: +h.n }));
+    if (!el()) return;
+    const mine = total(), sent = store.days[dateStr] && store.days[dateStr].sent;
+    let all = hist.reduce((a, h) => a + h.n, 0);
+    const others = sent ? all - 1 : all;
+    if (others < MIN_PLAYERS) { el().innerHTML = `<small>Bugün ${all} kişi oynadı. Karşılaştırma ${MIN_PLAYERS + (sent ? 1 : 0)} oyuncudan sonra görünecek.</small>`; return; }
+    const below = hist.filter(h => h.score < mine).reduce((a, h) => a + h.n, 0);
+    const p = Math.round(100 * below / others);
+    let acc = 0, med = 0; for (const h of hist) { acc += h.n; if (acc >= all / 2) { med = h.score; break; } }
+    const above = hist.filter(h => h.score > mine).reduce((a, h) => a + h.n, 0);
+    const head = above === 0 && mine > 0 ? '<p><b>Bugünün en yüksek puanı</b> senin.</p>'
+      : p === 0 ? '<p>Bugün kimseyi geçemedin, yarın yeni turlar var.</p>'
+      : `<p>Bugün oynayanların <b>%${p}'${pctSuffix(p)}</b> daha iyi yaptın.</p>`;
+    el().innerHTML = `${head}<small>${all} oyuncu · ortanca puan ${med}</small>${curveSVG(hist, mine)}`;
+  } catch (e) { if (el()) el().innerHTML = '<small>Karşılaştırma şu an yüklenemedi.</small>'; }
 }
 
 /* ---------- actions ---------- */
