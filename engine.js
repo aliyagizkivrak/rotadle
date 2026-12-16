@@ -380,8 +380,9 @@ const Engine = (() => {
   const LANDMARKS = [['Sultanahmet', 'Ayasofya'], ['Gülhane', 'Topkapı Sarayı'], ['Beyazıt-Kapalıçarşı', 'Kapalıçarşı'], ['Şişhane', 'Galata Kulesi'],
     ['Galatasaray Lisesi', 'İstiklal Caddesi'], ['Kabataş', 'Dolmabahçe Sarayı'], ['Üsküdar', 'Kız Kulesi'], ['Eminönü', 'Mısır Çarşısı'],
     ['Piyer Loti', 'Haliç manzarası'], ['Boğaziçi Üniversitesi/Hisarüstü', 'Rumeli Hisarı'], ['Balat', 'renkli Balat evleri'], ['Yedikule', 'Yedikule Hisarı']];
-  const EVENTS = [['Söğütlüçeşme', 'Fenerbahçe maçı çıkışı'], ['Kabataş', 'Beşiktaş maçı çıkışı'], ['Seyrantepe', 'Galatasaray maçı çıkışı'],
-    ['Olimpiyat', "Olimpiyat Stadı'nda final maçı"], ['Gayrettepe', "Zorlu PSM'de konser"], ['Taksim', 'Yılbaşı gecesi'],
+  // events by place only: no club, venue or brand names
+  const EVENTS = [['Söğütlüçeşme', "Kadıköy'de derbi çıkışı"], ['Kabataş', "Dolmabahçe'de maç çıkışı"], ['Seyrantepe', "Seyrantepe'de maç çıkışı"],
+    ['Olimpiyat', "Olimpiyat Stadı'nda final maçı"], ['Gayrettepe', "Zincirlikuyu'da konser"], ['Taksim', 'Yılbaşı gecesi'],
     ['Yenikapı', 'Akşam yoğunluğu'], ['Mecidiyeköy', 'Akşam yoğunluğu'], ['Üsküdar', 'Akşam yoğunluğu'], ['Ayrılık Çeşmesi', 'Akşam yoğunluğu'],
     ['Sirkeci', 'Akşam yoğunluğu'], ['Aksaray', 'Akşam yoğunluğu'], ['Kadıköy', 'Akşam yoğunluğu'], ['Eminönü', 'Akşam yoğunluğu']];
   const RULE_TYPES = ['ban', 'must', 'through', 'through2', 'avoid', 'closed', 'cross', 'rail', 'nometro', 'kind', 'kinds3', 'odd', 'asc', 'walk', 'round'];
