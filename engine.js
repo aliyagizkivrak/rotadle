@@ -264,7 +264,7 @@ const Engine = (() => {
       through: thr.length > 1 ? `bu rota ${thr.map(name).join(' ve ')} istasyonlarının ikisinden birden geçmiyor` : `bu rota ${thr.length ? name(thr[0]) : ''} istasyonundan geçmiyor`,
       avoid: `bu hat sırası ${(o.avoid || []).map(name).join(', ')} istasyonunda inip binmeyi gerektiriyor`,
       cross: `Boğaz'ı bu turda yalnızca ${(o.cross || []).map(c => CROSS_TR[c]).join(' ya da ')} geçebilirsin`,
-      walk: `bu hat sırasıyla aktarmalarda toplam ${o.walk} dakikadan fazla yürümen gerekiyor`,
+      walk: `bu hattı kullanırken aktarmalarda toplam ${o.walk} dakikadan fazla yürümen gerekiyor`,
       via: 'seçtiğin aktarma istasyonlarıyla bu rota kurulamıyor',
     };
     const present = Object.keys(msg).filter(k => k === 'through' ? thr.length : o[k] != null && !(Array.isArray(o[k]) && !o[k].length));
