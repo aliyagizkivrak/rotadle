@@ -49,17 +49,17 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 <style>
 .panel{position:fixed;left:24px;top:20px;width:min(392px,calc(100vw - 48px));max-height:calc(100vh - 40px);background:var(--panel);border:1px solid var(--rule);border-radius:16px;box-shadow:0 10px 40px #000a;display:flex;flex-direction:column;z-index:2}
 .scroll{overflow-y:auto;overscroll-behavior:contain}
-.ph{display:flex;align-items:center;gap:10px;padding:18px 18px 14px 20px}
+.ph{display:flex;align-items:center;gap:4px;padding:18px 18px 14px 20px}
 .logo{width:42px;height:42px;flex:none}
 .grab{display:none}
-.home{display:flex;align-items:center;gap:10px;margin-right:auto;text-align:left;border-radius:12px;padding:0}
-.name{line-height:1.15}
+.home{display:flex;align-items:center;gap:10px;margin-right:auto;text-align:left;border-radius:12px;padding:0;min-width:0;flex:0 1 auto}
+.name{line-height:1.15;min-width:0}
 .name b{display:block;font-size:21px;font-weight:600}
-.name small{display:block;font-size:12px;letter-spacing:.12em;color:var(--mute);white-space:nowrap}
-.ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}
+.name small{display:block;font-size:12px;letter-spacing:.12em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--mute);flex:none}
 .ib:hover{background:var(--panel2);color:var(--ink)}
 .ib svg{width:21px;height:21px}
-.badge{background:var(--panel2);border-radius:10px;padding:6px 12px;text-align:center;line-height:1.2;white-space:nowrap}
+.badge{background:var(--panel2);border-radius:10px;padding:6px 12px;text-align:center;line-height:1.2;white-space:nowrap;flex:none;margin-left:6px}
 .badge b{display:block;font-size:16px;font-weight:600}
 .badge span{font-size:13px;color:var(--mute)}
 .sec{padding:0 20px 16px}
@@ -234,7 +234,9 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 <style>
 .pal{border-top:1px solid var(--rule);padding-top:16px}
 .pal h3{font-size:18px;font-weight:600;margin:0 0 10px}
-.pal .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.pal .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:flex-start}
+.pal .soonw{display:inline-flex;flex-direction:column;align-items:center;gap:3px}
+.pal .soonw small{font-size:11px;font-weight:600;line-height:13px;color:var(--mute);white-space:nowrap}
 .pal .chip{transition:transform .1s}
 .pal .chip:hover:not(:disabled){transform:translateY(-2px)}
 .pal .chip:disabled{opacity:.25;cursor:not-allowed}
@@ -243,8 +245,6 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 .pal .sepb{min-width:0;height:38px;padding:0 14px;border-radius:99px;border:1.5px dashed #8a8a92;font-weight:700;font-size:15px;letter-spacing:.04em}
 .pal .sepb:disabled{opacity:.3}
 .pal .chip.must{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ok)}
-.pal .soon{position:relative}
-.pal .soon small{position:absolute;bottom:-8px;right:-6px;font-size:10px;font-weight:600;background:#e7e7ea;color:#18181a;padding:0 4px;border-radius:4px;letter-spacing:0}
 </style>
     <section class="sec pal" id="pal"><h3>Hatlar</h3><div id="palette"></div></section>
   </div>
@@ -412,6 +412,13 @@ body.intro-on .maplibregl-marker{visibility:hidden}
   .bar{padding:10px 16px 12px}
   .btn{min-height:46px;font-size:16px}
   .chip{height:36px;min-width:42px;font-size:17px}
+}
+@media (max-width:400px){
+  .ph{gap:0;padding-left:14px;padding-right:12px}
+  .ib{width:36px}
+  .home{gap:8px}
+  .name small{letter-spacing:.07em}
+  .badge{margin-left:4px;padding:4px 8px}
 }
 </style>
 
@@ -1156,7 +1163,7 @@ function ruleInfo(r, pz) {
 /* ---------- panel ---------- */
 function render(fit) {
   const sum = view === 'summary';
-  $('sub').textContent = mode === 'daily' ? `${isRdv() ? 'RANDEVU' : isArchive() ? 'ARŞİV' : 'İSTANBUL'} #${dayNo(dateStr)}` : isRdv() ? 'SERBEST RANDEVU' : 'SERBEST';
+  $('sub').textContent = mode === 'daily' ? `${isRdv() ? 'RANDEVU' : isArchive() ? 'ARŞİV' : 'İSTANBUL'} #${dayNo(dateStr)}` : isRdv() ? 'RANDEVU' : 'SERBEST';
   $('badge').innerHTML = sum ? `<b>Bitti</b><span>${total()} puan</span>` : `<b>Tur ${cur + 1}/${ROUNDS}</b><span>${total()} puan</span>`;
   $('btnMode').innerHTML = mode === 'daily' ? ICON.free : ICON.daily;
   const ml = mode === 'daily' ? 'Serbest oyun' : isRdv() ? 'Günün randevusuna dön' : 'Günün turlarına dön';
@@ -1166,7 +1173,7 @@ function render(fit) {
   if (sum) { $('result').hidden = true; $('pal').hidden = true; $('bar').hidden = true; renderSummary(); drawMap(fit); return; }
   const A = net.complexes[P().a], B = net.complexes[P().b], rule = P().rule;
   $('fromName').textContent = A.n; $('toName').textContent = B.n;
-  const tags = mode === 'free' ? [side ? SIDE[side] : '', diff !== 'kolay' ? DIFF[diff] : ''].filter(Boolean) : rule ? ['Kurallı tur'] : [];
+  const tags = mode === 'free' ? [isRdv() ? 'Serbest' : '', side ? SIDE[side] : '', diff !== 'kolay' ? DIFF[diff] : ''].filter(Boolean) : rule ? ['Kurallı tur'] : [];
   $('tags').hidden = !tags.length;
   $('tags').innerHTML = tags.map(t => `<span class="${t === DIFF[diff] || t === 'Kurallı tur' ? 'hard' : ''}">${esc(t.toLocaleUpperCase('tr'))}</span>`).join('');
   const thr = rule && (rule.type === 'through' || rule.type === 'through2') ? [].concat(rule.through) : [];
@@ -1271,7 +1278,9 @@ function renderPalette() {
     const closed = !open && !opens && lines.map(li => net.lines[li].closed).filter(Boolean)[0];
     const tip = opens ? ` title="${esc(c)}, ${trDate(opens)} tarihinde açılıyor"` : closed ? ` title="${esc(c)}: ${esc(closed)}"` : '';
     const ban = !!(rule.ban && rule.ban.includes(c)), must = rule.must === c;
-    return `<button class="chip ${isPill(c) ? 'pill' : ''} ${opens || closed ? 'soon' : ''} ${ban ? 'ban' : ''} ${must ? 'must' : ''}" style="${chipStyle(c)}" data-chip="${esc(c)}" ${open && !ban ? '' : 'disabled'}${tip}${ban ? ` title="${esc(c)} bu turda yasak"` : ''}>${esc(c)}${opens ? `<small>${trDate(opens, { day: 'numeric', month: 'short' })}</small>` : closed ? '<small>kapalı</small>' : ''}</button>`;
+    const btn = `<button class="chip ${isPill(c) ? 'pill' : ''} ${opens || closed ? 'soon' : ''} ${ban ? 'ban' : ''} ${must ? 'must' : ''}" style="${chipStyle(c)}" data-chip="${esc(c)}" ${open && !ban ? '' : 'disabled'}${tip}${ban ? ` title="${esc(c)} bu turda yasak"` : ''}>${esc(c)}</button>`;
+    const note = opens ? trDate(opens, { day: 'numeric', month: 'short' }) : closed ? 'kapalı' : '';
+    return note ? `<span class="soonw">${btn}<small>${esc(note)}</small></span>` : btn;
   }).join('')}</div>`).join('');
 }
 function renderHints() {
