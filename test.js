@@ -121,15 +121,89 @@ check('Aktarma istasyonu: Üsküdar → Levent, Altunizade ve Zincirlikuyu doğr
   assert.strictEqual(E.search(G, U, L, ['M5', 'Metrobüs', 'M2'], 0, { via: [U, v[1]] }), null);
   assert.strictEqual(E.explain(G, U, L, ['M5', 'Metrobüs', 'M2'], { via: [U, v[1]] }), 'Üsküdar istasyonunda M5 ile Metrobüs arasında aktarma yok');
 });
-check('İmkânsız mod: her kural cevabı en az 4 dk değiştirir ve cevap kurala uyar', () => {
-  const rng = E.mulberry32(42);
-  for (let i = 0; i < 25; i++) {
-    const p = E.pickPuzzle(G, rng), q = E.constrain(G, rng, p);
-    if (!q) continue;
-    assert.ok(q.opt.time - p.opt.time >= 4);
-    const again = E.search(G, q.a, q.b, q.opt.chips, 0, q.rule);
-    assert.ok(again && Math.abs(again.time - q.opt.time) < 0.01);
+check('İmkânsız mod: her kural türü cevabı en az 4 dk değiştirir ve cevap kurala uyar', () => {
+  const rng = E.mulberry32(42), seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const p = E.pickPuzzle(G, rng);
+    for (const type of E.RULE_TYPES) {
+      const q = E.constrain(G, rng, p, '', [type]);
+      if (!q) continue;
+      seen.add(type);
+      if (type === 'round') {   // git-dön picks its own pair: the answer is a valid round trip with no shared line
+        const again = E.searchRound(G, q.a, q.b, q.opt.chips);
+        assert.ok(again && Math.abs(again.time - q.opt.time) < 0.01);
+        assert.ok(!q.opt.go.chips.some(c => q.opt.ret.chips.includes(c)));
+        continue;
+      }
+      assert.ok(q.opt.time - p.opt.time >= 4, type);
+      const again = E.search(G, q.a, q.b, q.opt.chips, 0, q.rule);
+      assert.ok(again && Math.abs(again.time - q.opt.time) < 0.01, type);
+    }
   }
+  assert.ok(seen.size >= 12, 'en az 12 kural türü üretilebilmeli: ' + [...seen].join(','));
+});
+check("Boğaz geçişi: Kadıköy → Taksim denizin altından M4 → Marmaray → M2, köprüden Metrobüs'le", () => {
+  const r = E.search(G, K, T, null, 0, { cross: ['tunel'] });
+  assert.deepStrictEqual(r.chips, ['M4', 'Marmaray', 'M2']);
+  assert.ok(E.search(G, K, T, null, 0, { cross: ['kopru'] }).chips.includes('Metrobüs'));
+  assert.strictEqual(E.explain(G, K, T, ['Vapur', 'F1'], { cross: ['tunel'] }), "Boğaz'ı bu turda yalnızca Marmaray'la geçebilirsin");
+});
+check('Kalabalıktan kaç: Kabataş\'ta inip binmek yoksa vapur → F1 olmaz', () => {
+  const kb = cx(G, 'Kabataş');
+  const r = E.search(G, K, T, null, 0, { avoid: [kb] });
+  assert.ok(r && !r.legs.some((l, i) => i && (G.nodeCx[l.from] === kb || G.nodeCx[r.legs[i - 1].to] === kb)));
+  assert.strictEqual(E.explain(G, K, T, ['Vapur', 'F1'], { avoid: [kb] }), 'bu hat sırası Kabataş istasyonunda inip binmeyi gerektiriyor');
+});
+check('Araç türü kuralları: art arda aynı tür yok, en az 3 tür, artan numaralar', () => {
+  assert.strictEqual(E.explain(G, U, L, ['M5', 'M4'], { pair: 'kind' }), 'M5 ve M4 ikisi de metro; art arda aynı tür olmaz');
+  const r3 = E.search(G, K, T, null, 0, { kinds: 3 });
+  assert.ok(new Set(r3.chips.map(c => G.chipType[c])).size >= 3);
+  assert.strictEqual(E.explain(G, K, T, ['Vapur', 'F1'], { kinds: 3 }), 'en az 3 farklı araç türü kullanmalısın (bu rotada 2)');
+  const ra = E.search(G, cx(G, 'Kirazlı'), L, null, 0, { pair: 'asc', ban: ['Marmaray', 'Metrobüs', 'Vapur'] });
+  assert.ok(ra.chips.length >= 2 && ra.chips.every((c, i) => !i || G.chipNum[c] > G.chipNum[ra.chips[i - 1]]));
+  assert.strictEqual(E.explain(G, U, L, ['M5', 'M4'], { pair: 'asc' }), 'numaralar büyümeli: M5 → M4 olmaz');
+});
+check('Yürüme sınırı: aktarmalardaki toplam yürüme sınırı aşmaz', () => {
+  for (const lim of [2, 4, 6]) {
+    const r = E.search(G, U, L, null, 0, { walk: lim });
+    if (r) assert.ok(r.legs.slice(1).reduce((s, l) => s + Math.round(l.walk), 0) <= lim);
+  }
+});
+check('İki uğrak, sıra serbest: rota ikisinden de geçer', () => {
+  const s = cx(G, 'Sultanahmet'), e = cx(G, 'Eminönü');
+  const r = E.search(G, cx(G, 'Aksaray', 'M1'), T, null, 0, { through: [s, e] });
+  const pass = new Set(r.legs.flatMap(l => l.nodes.map(n => G.nodeCx[n])));
+  assert.ok(pass.has(s) && pass.has(e));
+});
+check('Git-dön: dönüş gidişteki hatları kullanamaz', () => {
+  const r = E.bestRound(G, K, T);
+  assert.ok(!r.go.chips.some(c => r.ret.chips.includes(c)));
+  assert.ok(r.time >= E.best(G, K, T).time + E.best(G, T, K).time - 0.01);
+  assert.strictEqual(E.searchRound(G, K, T, ['Vapur', 'F1', '|', 'F1', 'Vapur']), null);
+  assert.strictEqual(E.explainRound(G, K, T, ['Vapur', 'F1', '|', 'F1', 'Vapur']), 'Vapur hem gidişte hem dönüşte var; dönüşte gidişteki hatlar kullanılamaz');
+  assert.strictEqual(E.explainRound(G, K, T, ['Vapur', 'F1']), 'gidiş ve dönüş rotalarının ikisini de seç');
+});
+
+console.log('Randevu');
+check('Hedefe 3 dk yakın tam puan, sonra dakika başına 5 eksik (en az 5)', () => {
+  assert.strictEqual(E.rdvPoints(50, 50), 100);
+  assert.strictEqual(E.rdvPoints(50, 53.4), 100);
+  assert.strictEqual(E.rdvPoints(50, 46.6), 100);
+  assert.strictEqual(E.rdvPoints(50, 54), 95);
+  assert.strictEqual(E.rdvPoints(50, 40), 65);
+  assert.strictEqual(E.rdvPoints(50, 20), 5);
+});
+check('Hedef süre en hızlıdan 7-35 dk yavaş, hedef rota o sürede varıyor', () => {
+  const rng = E.mulberry32(5);
+  let n = 0;
+  for (let i = 0; i < 30; i++) {
+    const p = E.pickPuzzle(G, rng, { maxT: 55 }), r = p && E.rendezvous(G, rng, p);
+    if (!r) continue;
+    n++;
+    assert.ok(r.T >= Math.round(p.opt.time) + 6 && r.T <= Math.round(p.opt.time) + 36);
+    assert.strictEqual(E.rdvPoints(r.T, E.search(G, r.a, r.b, r.tgt.chips).time), 100);
+  }
+  assert.ok(n >= 15);
 });
 check('Yaka filtresi: Anadolu turlarının iki ucu da Anadolu yakasında', () => {
   const ps = E.pickPuzzles(G, E.mulberry32(7), 5, { side: 'A' });
@@ -143,6 +217,13 @@ const daily = ds => { const g = E.build(net, ds); return E.pickPuzzles(g, E.mulb
 check('Günlük turlar sabit: 16 Aralık 2026 ilk tur değişmedi', () => {
   const p = daily('2026-12-16')[0];
   assert.deepStrictEqual([net.complexes[p.a].n, net.complexes[p.b].n, p.opt.chips.join('>')], ["Sağmalcılar","Atatürk Havalimanı","T4>Metrobüs>M1"]);
+});
+check('Pazar kuralı: 20 Aralık\'tan itibaren pazarları 5. tur kurallı, ilk 4 tur aynı kalır', () => {
+  const ds = '2026-12-20', g = E.build(net, ds), rng = E.mulberry32(E.seedFrom(SEED + '|' + ds));
+  const ps = E.pickPuzzles(g, rng, 5), plain = daily(ds);
+  assert.deepStrictEqual(ps.map(p => [p.a, p.b]), plain.map(p => [p.a, p.b]));
+  const q = E.constrain(g, rng, ps[4], '');
+  assert.ok(q && q.rule);
 });
 check('15 Aralık 2026: 5 farklı tur, hepsi 2-3 hatlı ve 25-70 dk', () => {
   const ps = daily('2026-12-15');

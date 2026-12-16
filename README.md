@@ -16,18 +16,36 @@
 - Bağlanmayan rota yanlıştır: bir hak gider, 15 puan düşer. Her turda 3 hak var. Aynı rotayı tekrar denemek hak yemez.
 - İpucu 10 puan götürür; pes etmek ya da atlamak turdan 0 puan alır.
 - Harita tur bitene kadar hatları göstermez; bitince en hızlı rota çizilir.
+- 20 Aralık 2026'dan itibaren **pazar günleri** günlük bulmacanın son turu kurallıdır (kurallar aşağıda, İmkânsız moddakilerle aynı). İlk dört tur ve önceki günler değişmez.
+
+### Randevu
+
+Ayrı bir oyun: her turda iki istasyon ve bir **hedef süre** verilir (ör. 52 dk). En hızlı rota değil, o sürede varan rota aranır.
+
+- Hedef, en hızlı rotadan 7–35 dakika yavaş olan doğal bir rotanın süresidir (en fazla 3 hat, aynı hat iki kez yok, Boğaz'ı boşuna iki kez geçmek yok).
+- Rotan hedefe 3 dakikaya kadar yakınsa tam puan. Çalışan ama erken ya da geç kalan rota süresini gösterir ve bir hak harcar.
+- Tur sonunda en yakın deneme sayılır: 3 dakikanın ötesinde her dakika 5 puan (en az 5). Bağlanmayan rota −15, ipucu −10.
+- Günlük Randevu herkes için aynıdır (`R_SEED`); serbest oyunda istediğin kadar oynanır.
 
 ### Serbest oyun
 
-Rastgele 5 tur. Başlarken iki ayar seçilir:
+Rastgele 5 tur. Başlarken ayarlar seçilir:
 
+- **Oyun:** En hızlı rota ya da Randevu.
 - **Yaka:** Hepsi, yalnız Avrupa ya da yalnız Anadolu (başlangıç ve varış aynı yakada).
 - **Zorluk:**
   - *Kolay:* sadece hat sırası.
   - *Zor:* her aktarmanın hangi istasyonda olacağı da seçilir.
-  - *İmkânsız:* Zor moda ek olarak her turda bir kural var: bir hat yasak, bir hat zorunlu ya da bir uğrak istasyondan geçmek gerekiyor. Kural cevabı en az 4 dakika değiştirecek şekilde seçilir.
+  - *İmkânsız:* Zor moda ek olarak her turda bir kural var. Kural cevabı 4–25 dakika değiştirecek şekilde seçilir:
+    - **Arıza / Lodos / Fırtına / Yol çalışması:** bir hat (vapurlar, teleferikler, Metrobüs) çalışmıyor.
+    - **Zorunlu hat**, **uğrak istasyon** (bazen turist rehberi: Sultanahmet, Galata Kulesi için Şişhane…) ya da **iki uğrak**, sıra serbest.
+    - **Kalabalıktan kaç:** maç, konser ya da akşam yoğunluğu yüzünden bir istasyonda inip binmek ve aktarma yok (üstünden geçmek serbest).
+    - **Boğaz geçişi:** karşıya yalnızca vapurla, yalnızca Marmaray'la, yalnızca köprüden (Metrobüs) ya da maraton günü köprü kapalı.
+    - **Sadece raylı**, **metro yok**, **her binişte farklı araç türü**, **en az 3 araç türü**, **yalnızca tek numaralı hatlar**, **artan hat numaraları**.
+    - **Bacakların ağrıyor:** aktarmalarda toplam yürüme sınırı.
+    - **Git-dön:** varıştan başlangıca geri dönülür; dönüşte gidişteki hatlar kullanılamaz. Hatlar arasına `↩ Dönüş` ayracı konur.
 
-Günlük bulmaca herkes için aynı kalsın diye her zaman Kolay modda oynanır.
+Günlük bulmaca her zaman Kolay modda oynanır (pazar günlerinin kurallı turu da).
 
 ## Süre modeli
 
@@ -64,14 +82,16 @@ node test.js --takvim    # önümüzdeki 14 günün bulmacaları (cevap içerir)
 
 `build_data.py` şu an ham verileri ayrı bir klasörden (`ext/`) okuyor ve o klasör repoda yok. Ağı güncellemek için giriş kısmını kendi OpenStreetMap (Overpass) sorgunla değiştirmen gerekiyor.
 
-Günlük bulmaca, `page.tmpl.html` ve `test.js` içindeki `SEED` sabitinden ve tarihten üretilir. `SEED`'i, ağ verisini ya da bulmaca filtrelerini değiştirmek bütün geçmiş ve gelecek bulmacaları değiştirir.
+Günlük bulmaca, `page.tmpl.html` ve `test.js` içindeki `SEED` sabitinden ve tarihten üretilir; Randevu `R_SEED`'den. `SEED`'i, ağ verisini ya da bulmaca filtrelerini değiştirmek bütün geçmiş ve gelecek bulmacaları değiştirir. Pazar kuralı `RULES_FROM` tarihinden itibaren geçerli.
+
+**Önemli:** `scores.json` yalnızca senin bilgisayarında durur. Zip'teki `index.html` karşılaştırma kapalı derlenmiştir; zip'i açtıktan sonra `python3 assemble.py`'yi her zaman çalıştır.
 
 ## Oyuncu karşılaştırması (isteğe bağlı)
 
 Günün 5 turu bitince oyun, puanı o gün oynayan herkesin puanıyla karşılaştırır: "Bugün oynayanların %63'ünden daha iyi yaptın" ve puan dağılımı eğrisi. Bunun için puanların toplandığı küçük bir veritabanı gerekiyor; ücretsiz bir [Supabase](https://supabase.com) projesi yeterli. Ayar yapılmazsa bu bölüm görünmez, oyunun geri kalanı aynen çalışır.
 
 1. supabase.com'da GitHub hesabınla giriş yap ve yeni bir proje aç. Bölge olarak Türkiye'ye yakın olan Frankfurt'u seç.
-2. Panelde **SQL Editor**'ı aç, `supabase.sql` dosyasının içeriğini yapıştır ve **Run**'a bas. Bu, `scores` tablosunu, yalnızca puan eklemeye izin veren kuralı ve dağılımı döndüren fonksiyonu kurar.
+2. Panelde **SQL Editor**'ı aç, `supabase.sql` dosyasının içeriğini yapıştır ve **Run**'a bas. Bu, `scores` tablosunu, yalnızca puan eklemeye izin veren kuralı ve dağılımı döndüren fonksiyonu kurar. Dosya tekrar çalıştırılabilir: tablo zaten varsa Randevu için `game` sütununu ve ikinci dağılım fonksiyonunu ekler. Bu eklenmeden Randevu'nun karşılaştırması görünmez; günlük bulmacanınki etkilenmez.
 3. Projenin adresini (`https://....supabase.co`) ve **publishable key**'ini (`sb_publishable_...` ile başlar) kopyala. İkisi de panelin üstündeki **Connect** düğmesinde ve proje ayarlarındaki API Keys sayfasında duruyor. `sb_secret_` ile başlayan anahtarı asla kullanma.
 4. Repo klasöründe `scores.json` adında bir dosya oluştur:
    ```json
