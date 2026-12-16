@@ -15,6 +15,9 @@ OUT = sys.argv[2]
 
 lines_src = {l['ref']: l for l in json.load(open(f'{EXT}/hero/transit_data/lines.json'))}
 ferry_src = {f['ref']: f for f in json.load(open(f'{EXT}/hero/transit_data/ferry-lines.json'))}
+lines_src['T6'] = json.load(open(f'{EXT}/hero/transit_data/t6-line.json'))[0]   # Sirkeci–Kazlıçeşme (OSM-derived, same repo)
+for _c in json.load(open(f'{EXT}/hero/transit_data/cable-lines.json')):          # TF1, TF2 cable cars
+    lines_src[_c['ref']] = _c
 
 LAT0, LON0 = 41.05, 28.95
 KX = math.cos(math.radians(41.0)) * 111320 / 10   # decametres per degree lon
@@ -72,7 +75,28 @@ LINES = [
     ('Marmaray', 'Marmaray', 'marmaray', '#1A7FB5', 108, 8.5),
     ('Metrobüs', 'Metrobüs', 'metrobus', '#A6093D', 83, 2.5),
 ]
-DWELL = {'metro': 0.5, 'tram': 0.35, 'funicular': 0, 'marmaray': 0.6, 'metrobus': 0.5, 'ferry': 0}
+# Lines added after the game went live. They are built last, so every earlier node and station complex keeps its index
+# (stored daily results refer to complex indices), and they count only from `added` on, so earlier daily puzzles do not change.
+# T6 Sirkeci–Kazlıçeşme (TCDD, IBB calls it T6): 25 min Kazlıçeşme -> Sirkeci (the stop order here), 17 min Sirkeci -> Kazlıçeşme,
+# 83 trips/day 06:00-23:00 every 25 min (Ministry of Transport via Habertürk, Feb 2026).
+# T2 Taksim–Tünel nostalgic tram: ~every 15 min; 12 min end to end is an ESTIMATE (1.6 km, single track, trams pass at Galatasaray).
+# F3 Seyrantepe–Vadistanbul funicular (750 m): 2.5 min and every 6 min are ESTIMATES.
+# TF1 Maçka–Taşkışla cable car: 3.5 min, every 5 min, 08:00-19:00. TF2 Eyüp–Piyer Loti: 165 s, 18 trips an hour.
+# T3 Kadıköy–Moda: one-way clockwise loop, 20 min round, every 10 min at peak; closed for track renewal since
+#   19 Oct 2026 (IBB: back in early 2027), so it is in the data but switched off (`closed`).
+LATE_LINES = [
+    # id, chip label, kind, color, total (stop order), total (reverse), hw, added, extra
+    ('T6', 'T6', 'tram', '#E77C7C', 25, 17, 25, '2026-12-17', {}),
+    ('T2', 'T2', 'tram', '#90ABA0', 12, None, 15, '2026-12-17', {}),
+    ('F3', 'F3', 'funicular', '#8C7B5E', 2.5, None, 6, '2026-12-17', {}),
+    ('TF1', 'TF1', 'cable', '#68BCB0', 3.5, None, 5, '2026-12-17', {}),
+    ('TF2', 'TF2', 'cable', '#68BCB0', 2.75, None, 3.3, '2026-12-17', {}),
+    # last: the loop's closing node is folded back onto its first node
+    ('T3', 'T3', 'tram', '#99562F', 20, None, 10, '2026-12-17',
+     dict(loop=True, oneway=True, closed='Yenileme çalışması nedeniyle 19 Ekim 2026\'dan beri kapalı')),
+]
+
+DWELL = {'metro': 0.5, 'tram': 0.35, 'funicular': 0, 'marmaray': 0.6, 'metrobus': 0.5, 'ferry': 0, 'cable': 0}
 
 RENAME = {
     ('M2', 'Şişli'): 'Şişli-Mecidiyeköy',
@@ -86,6 +110,9 @@ RENAME = {
     ('Metrobüs', 'Cihangir - Üniv.mah.'): 'Cihangir-Üniversite Mah.',
     ('Metrobüs', 'Avcılar Merkez-Üniversite Kampüsü'): 'Avcılar Merkez',
     ('T1', 'Cevizlibağ-A.Ö.Y.'): 'Cevizlibağ',
+    ('T3', 'Kadıköy - İDO- Metro'): 'Kadıköy',
+    ('F3', 'Vadi İstanbul'): 'Vadistanbul',
+    ('TF2', 'Piyerloti'): 'Piyer Loti',
     ('M3', 'Yeni Mahalle'): 'Yenimahalle',
 }
 
@@ -146,8 +173,9 @@ def build_lines():
                         paths=[[tuple(p) for p in path] for path in f['paths']], opens=None, title=ref.replace('–', ' – ')))
     return out
 
-def segment_geom(paths, a, b):
-    """Polyline between station coords a and b along the nearest path piece."""
+def segment_geom(paths, a, b, loop=False):
+    """Polyline between station coords a and b along the nearest path piece.
+    loop: the path is a closed ring drawn in travel direction; a segment may wrap past its start."""
     best = None
     for path in paths:
         ia = min(range(len(path)), key=lambda i: dist(a, path[i]))
@@ -159,7 +187,10 @@ def segment_geom(paths, a, b):
     if err > 600 or ia == ib:
         pts = [a, b]
     else:
-        sl = path[ia:ib + 1] if ia < ib else path[ib:ia + 1][::-1]
+        if loop and ib < ia:
+            sl = list(path[ia:]) + list(path[1:ib + 1])
+        else:
+            sl = path[ia:ib + 1] if ia < ib else path[ib:ia + 1][::-1]
         pts = [a] + list(sl[1:-1]) + [b]
     xy = [proj(*p) for p in pts]
     xy = rdp(xy, 1.5)  # 15 m
@@ -169,7 +200,8 @@ lines = build_lines()
 
 nodes = []      # one node per (line, open station)
 L_out = []
-for li, l in enumerate(lines):
+def add_line(l):
+    li = len(L_out)
     raw = l['raw']
     # segment distances (straight line x1.1) between consecutive raw stations
     d = [dist((raw[i]['la'], raw[i]['lo']), (raw[i + 1]['la'], raw[i + 1]['lo'])) for i in range(len(raw) - 1)]
@@ -205,7 +237,7 @@ for li, l in enumerate(lines):
     acc_t, acc_g = 0.0, None
     for i, s in enumerate(raw):
         if i > 0:
-            g = segment_geom(l['paths'], (raw[i - 1]['la'], raw[i - 1]['lo']), (s['la'], s['lo']))
+            g = segment_geom(l['paths'], (raw[i - 1]['la'], raw[i - 1]['lo']), (s['la'], s['lo']), l.get('loop'))
             acc_g = g if acc_g is None else acc_g + g[1:]
             acc_t += t[i - 1]
         if s['open']:
@@ -215,8 +247,22 @@ for li, l in enumerate(lines):
                 seg_t.append(round(acc_t, 2)); seg_g.append(acc_g)
             stops.append(nid)
             acc_t, acc_g = 0.0, None
-    L_out.append(dict(id=l['id'], label=l['label'], kind=l['kind'], color=l['color'], hw=l['hw'],
-                      stops=stops, t=seg_t, g=seg_g, opens=l['opens'], title=l.get('title'), total=l['total']))
+    out = dict(id=l['id'], label=l['label'], kind=l['kind'], color=l['color'], hw=l['hw'],
+               stops=stops, t=seg_t, g=seg_g, opens=l['opens'], title=l.get('title'), total=l['total'])
+    if l.get('total_rev'):   # direction-dependent running time: reverse segment times, scaled
+        out['tr'] = [round(x * l['total_rev'] / l['total'], 2) for x in seg_t]
+    for k in ('added', 'oneway', 'closed'):
+        if l.get(k):
+            out[k] = l[k]
+    L_out.append(out)
+    if l.get('loop'):   # the raw list repeats the first station at the end: point the last stop back at it
+        dup = out['stops'].pop()
+        assert dup == len(nodes) - 1
+        nodes.pop()
+        out['stops'].append(out['stops'][0])
+
+for l in lines:
+    add_line(l)
 
 # M2 Seyrantepe branch: Sanayi Mahallesi -> Seyrantepe shuttle. Modelled as an extra edge on M2 with the shuttle's wait
 # folded in (ride ~2 min + 4.5 min half headway): a cross-platform change, so no walk.
@@ -227,6 +273,16 @@ sid = len(nodes)
 nodes.append(dict(n='Seyrantepe', la=sey['lat'], lo=sey['lng'], l=m2))
 L_out[m2]['branch'] = [[san, sid, 6.5, segment_geom([[tuple(p) for p in pa] for pa in lines_src['M2S']['paths']],
                                                        (nodes[san]['la'], nodes[san]['lo']), (sey['lat'], sey['lng']))]]
+
+for lid, label, kind, color, total, total_rev, hw, added, extra in LATE_LINES:
+    raw = [dict(s, open=True) for s in station_list(lid)]
+    if extra.get('loop'):
+        raw.append(dict(raw[0]))
+    paths = [[tuple(p) for p in path] for path in lines_src[lid]['paths']]
+    add_line(dict(id=lid, label=label, kind=kind, color=color, total=total, total_rev=total_rev, hw=hw, raw=raw,
+                  paths=paths, opens=None, added=added, **extra))
+
+LATE_IDX = {i for i, l in enumerate(L_out) if l.get('added')}
 
 # ---------------------------------------------------------------- transfers
 DEEP_MARMARAY = {'Kazlıçeşme', 'Yenikapı', 'Sirkeci', 'Üsküdar', 'Ayrılık Çeşmesi'}
@@ -239,6 +295,7 @@ def access(nid):
     if k == 'metrobus': return 1.5   # stations sit in the motorway median, reached by footbridge
     if k == 'ferry': return 1.0
     if k == 'tram': return 0.3
+    if k == 'cable': return 1.0
     return 0.5
 
 # Hub overrides (minutes, platform to platform, ESTIMATES): (station name on A, line A, station name on B, line B) -> min
@@ -265,6 +322,11 @@ HUB = {
     ('Üsküdar', 'M5', 'Üsküdar', 'V-UE'): 5, ('Üsküdar', 'M5', 'Üsküdar', 'V-UK'): 5,
     ('Üsküdar', 'Marmaray', 'Üsküdar', 'V-UE'): 6, ('Üsküdar', 'Marmaray', 'Üsküdar', 'V-UK'): 6,
     ('Sirkeci', 'Marmaray', 'Eminönü', 'V-KE'): 10, ('Sirkeci', 'Marmaray', 'Eminönü', 'V-UE'): 10,
+    # T6 platforms are at street level next to the deep Marmaray / metro platforms
+    ('Sirkeci', 'T6', 'Sirkeci', 'Marmaray'): 7, ('Sirkeci', 'T6', 'Sirkeci', 'T1'): 3,
+    ('Yenikapı', 'T6', 'Yenikapı', 'Marmaray'): 6,
+    ('Yenikapı', 'T6', 'Yenikapı', 'M1A'): 7, ('Yenikapı', 'T6', 'Yenikapı', 'M1B'): 7, ('Yenikapı', 'T6', 'Yenikapı', 'M2'): 7,
+    ('Kazlıçeşme', 'T6', 'Kazlıçeşme', 'Marmaray'): 4,
 }
 HUBK = {}
 for (na, la, nb, lb), v in HUB.items():
@@ -275,6 +337,7 @@ EXTRA_PAIRS = [  # longer walks that people do make (all ESTIMATES by distance)
     ('T5', 'Ayvansaray', 'Metrobüs', 'Ayvansaray Eyüpsultan'),
     ('M9', 'Yenibosna', 'Metrobüs', 'Yenibosna'),
     ('Marmaray', 'Sirkeci', 'T1', 'Eminönü'),
+    ('TF1', 'Taşkışla', 'M2', 'Taksim'), ('TF1', 'Taşkışla', 'F1', 'Taksim'),   # ~1 km walk to Taksim Square
 ]
 lid_of = {i: l['id'] for i, l in enumerate(L_out)}
 
@@ -311,27 +374,37 @@ def find(x):
     while parent[x] != x:
         parent[x] = parent[parent[x]]; x = parent[x]
     return x
-for d, i, j in sorted(pairs_near):
-    if d > 320: break
-    ri, rj = find(i), find(j)
-    if ri == rj: continue
-    li = {nodes[k]['l'] for k in members[ri]}; lj = {nodes[k]['l'] for k in members[rj]}
-    if li & lj: continue
-    parent[rj] = ri; members[ri] |= members.pop(rj)
-PRI = {'marmaray': 0, 'metro': 1, 'tram': 2, 'metrobus': 3, 'funicular': 4, 'ferry': 5}
+# Two passes so that late lines never change an existing station complex: first the original stations exactly as before,
+# then the late lines' stations, which may join one existing complex but never bridge two of them.
+late_node = lambda k: nodes[k]['l'] in LATE_IDX
+for late_pass in (False, True):
+    for d, i, j in sorted(pairs_near):
+        if d > 320: break
+        if (late_node(i) or late_node(j)) != late_pass: continue
+        ri, rj = find(i), find(j)
+        if ri == rj: continue
+        old_i = any(not late_node(k) for k in members[ri]); old_j = any(not late_node(k) for k in members[rj])
+        if late_pass and old_i and old_j: continue
+        li = {nodes[k]['l'] for k in members[ri]}; lj = {nodes[k]['l'] for k in members[rj]}
+        if li & lj: continue
+        if late_pass and not old_i and old_j: ri, rj = rj, ri          # keep the existing complex's root
+        parent[rj] = ri; members[ri] |= members.pop(rj)
+PRI = {'marmaray': 0, 'metro': 1, 'tram': 2, 'metrobus': 3, 'funicular': 4, 'cable': 4, 'ferry': 5}
 complexes = []
 node_cx = [None] * len(nodes)
 for r, ms in members.items():
     ms = sorted(ms)
+    base = [k for k in ms if nodes[k]['l'] not in LATE_IDX] or ms   # late lines do not rename or move existing stations
     names = {}
-    for k in ms:
+    for k in base:
         names.setdefault(nodes[k]['n'], []).append(k)
     def score(nm):
         ks = names[nm]
         return (-len(ks), min(PRI[L_out[nodes[k]['l']]['kind']] for k in ks), len(nm))
     order = sorted(names, key=score)
+    order += sorted({nodes[k]['n'] for k in ms} - set(order))
     main = order[0]
-    la = sum(nodes[k]['la'] for k in ms) / len(ms); lo = sum(nodes[k]['lo'] for k in ms) / len(ms)
+    la = sum(nodes[k]['la'] for k in base) / len(base); lo = sum(nodes[k]['lo'] for k in base) / len(base)
     x, y = proj(la, lo)
     cid = len(complexes)
     complexes.append(dict(n=main, alt=order[1:], s=ms, x=x, y=y))
@@ -347,7 +420,7 @@ def side(la, lo):
             return 'A' if lo > o1 + (la - a1) / (a2 - a1) * (o2 - o1) else 'E'
     return 'A' if lo > 29.125 else 'E'
 for c in complexes:
-    ms = c['s']
+    ms = [k for k in c['s'] if nodes[k]['l'] not in LATE_IDX] or c['s']
     la = sum(nodes[k]['la'] for k in ms) / len(ms); lo = sum(nodes[k]['lo'] for k in ms) / len(ms)
     c['side'] = side(la, lo)
 

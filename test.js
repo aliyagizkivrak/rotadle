@@ -66,6 +66,41 @@ check('En hızlıya 3 dk yakın 100, daha yavaşsa (en hızlı / (senin − 3))�
   assert.strictEqual(E.points(57, 65), 85);
 });
 
+console.log('T6 Sirkeci–Kazlıçeşme');
+check('T6 16 Aralık günlük bulmacasında yok, 17 Aralık\'tan itibaren var', () => {
+  const G16 = E.build(net, '2026-12-16'), G17 = E.build(net, '2026-12-17');
+  const t6 = net.lines.findIndex(l => l.id === 'T6');
+  assert.ok(!G16.lineOpen[t6] && G17.lineOpen[t6]);
+});
+check('T6 yöne göre farklı sürer: Sirkeci → Kazlıçeşme 17 dk, ters yön 25 dk (bekleme hariç)', () => {
+  const G17 = E.build(net, '2026-12-17');
+  const s = cx(G17, 'Sirkeci', 'T6'), k = cx(G17, 'Kazlıçeşme', 'T6');
+  const ride = r => r.legs.reduce((a, l) => a + l.ride, 0);
+  assert.strictEqual(Math.round(ride(E.search(G17, s, k, ['T6']))), 17);
+  assert.strictEqual(Math.round(ride(E.search(G17, k, s, ['T6']))), 25);
+});
+check('Kumkapı → Yedikule: T6 tek hat', () => {
+  const G17 = E.build(net, '2026-12-17');
+  assert.deepStrictEqual(E.best(G17, cx(G17, 'Kumkapı'), cx(G17, 'Yedikule')).chips, ['T6']);
+});
+
+check('T2, F3, TF1, TF2 17 Aralık\'ta açık; T3 bakımda olduğu için kapalı', () => {
+  const G17 = E.build(net, '2026-12-17'), id = x => net.lines.findIndex(l => l.id === x);
+  for (const x of ['T2', 'F3', 'TF1', 'TF2']) assert.ok(G17.lineOpen[id(x)], x);
+  assert.ok(!G17.lineOpen[id('T3')]);
+  assert.deepStrictEqual(E.best(G17, cx(G17, 'Galatasaray Lisesi'), cx(G17, 'Kabataş')).chips, ['T2', 'F1']);
+  assert.deepStrictEqual(E.best(G17, cx(G17, 'Vadistanbul'), cx(G17, 'Taksim')).chips, ['F3', 'M2']);
+});
+check('T3 tek yönlü halka: açıldığında Kadıköy → Moda Caddesi saat yönünde, ters yönde gidilemez', () => {
+  const t3 = net.lines.find(l => l.id === 'T3');
+  const open = Object.assign({}, net, { lines: net.lines.map(l => l === t3 ? Object.assign({}, l, { closed: undefined }) : l) });
+  const Go = E.build(open, '2026-12-17');
+  const r = E.search(Go, cx(Go, 'Kadıköy'), cx(Go, 'Moda Caddesi'), ['T3']);
+  assert.ok(r && r.legs[0].nodes.length === 8);   // Kadıköy, İskele Cami, ..., Moda Caddesi
+  const back = E.search(Go, cx(Go, 'Moda Caddesi'), cx(Go, 'Moda İlkokulu'), ['T3']);
+  assert.ok(back && back.legs[0].nodes.length === 11);   // the long way round
+});
+
 console.log('Zor ve imkânsız mod kuralları');
 const K = cx(G, 'Kadıköy'), T = cx(G, 'Taksim'), U = cx(G, 'Üsküdar'), L = cx(G, 'Levent');
 check('Yasak hat: Kadıköy → Taksim, vapur yasakken M4 → Marmaray → M2', () => {

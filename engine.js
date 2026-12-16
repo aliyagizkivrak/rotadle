@@ -4,7 +4,8 @@ const Engine = (() => {
 
   function build(net, dateStr) {
     const N = net.nodes.length;
-    const lineOpen = net.lines.map(l => !l.opens || dateStr >= l.opens);
+    // opens: not yet in service; added: in the game only from that date (keeps earlier daily puzzles unchanged)
+    const lineOpen = net.lines.map(l => !l.closed && (!l.opens || dateStr >= l.opens) && (!l.added || dateStr >= l.added));
     const chipOf = net.lines.map(l => l.label);
     const wait = net.lines.map(l => l.hw / 2);
     const nodeLine = net.nodes.map(n => n[3]);
@@ -14,7 +15,8 @@ const Engine = (() => {
       if (!lineOpen[li]) return;
       for (let i = 0; i < l.stops.length - 1; i++) {
         const a = l.stops[i], b = l.stops[i + 1], t = l.t[i];
-        ride[a].push([b, t, li, i]); ride[b].push([a, t, li, i]);
+        ride[a].push([b, t, li, i]);
+        if (!l.oneway) ride[b].push([a, l.tr ? l.tr[i] : t, li, i]);   // tr: reverse running times, if they differ
       }
       (l.branch || []).forEach(([a, b, t], bi) => { ride[a].push([b, t, li, 'b' + bi]); ride[b].push([a, t, li, 'b' + bi]); });
     });

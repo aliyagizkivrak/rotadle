@@ -91,7 +91,8 @@ Kod MIT lisanslıdır (`LICENSE`). `net.json` içindeki veriler farklı lisansla
 - Merkez dışı kıyı çizgisi: [Natural Earth](https://www.naturalearthdata.com/) (kamu malı).
 - Harita altlığı (sokaklar, semt adları): [OpenFreeMap](https://openfreemap.org) üzerinden [OpenMapTiles](https://openmaptiles.org) vektör karoları, © OpenStreetMap katkıcıları. Karolar yüklenemezse oyun kendi kıyı çizgisi ve ilçe adlarıyla çalışır.
 - Harita kütüphanesi: [MapLibre GL JS](https://maplibre.org) 4.7.1 (BSD-3), jsDelivr CDN'den yüklenir.
-- Hat süreleri ve sefer aralıkları: Metro İstanbul, İETT ve Şehir Hatları'nın yayımladığı bilgiler.
+- Hat süreleri ve sefer aralıkları: Metro İstanbul, İETT ve Şehir Hatları'nın yayımladığı bilgiler. T6 Sirkeci–Kazlıçeşme: Ulaştırma ve Altyapı Bakanlığı'nın Şubat 2026 açıklaması (Sirkeci → Kazlıçeşme 17 dk, ters yön 25 dk, 25 dakikada bir sefer). T6, 17 Aralık 2026'dan itibaren oyunda.
+- T2, F3, TF1, TF2 de 17 Aralık 2026'dan itibaren oyunda. TF1 (3,5 dk, 5 dakikada bir) ve TF2 (165 sn, saatte 18 sefer) yayımlanmış bilgilere dayanıyor; T2'nin uçtan uca süresi (12 dk, 15 dakikada bir) ve F3'ün süreleri tahmin. T3 Kadıköy–Moda tek yönlü halka olarak veride var ama ray yenileme çalışması nedeniyle 19 Ekim 2026'dan beri kapalı; açılınca `build_data.py` içinde `closed` kaldırılacak. B2 Halkalı–Bahçeşehir, seferlere 22 Haziran 2026'dan beri ara verildiği için eklenmedi.
 
 Rotadle, Metro İstanbul, İETT, İBB ya da Şehir Hatları ile bağlantılı değildir.
 

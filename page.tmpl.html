@@ -406,7 +406,7 @@ const textOn = hex => 1.05 / (lum(hex) + .05) >= 3 ? '#fff' : '#141414';
 const isPill = c => ['marmaray', 'metrobus', 'ferry'].includes(chipKind[c]);
 const chipStyle = c => `background:${chipColor[c]};color:${textOn(chipColor[c])}`;
 const chipHTML = (c, cls = '') => `<span class="chip ${isPill(c) ? 'pill' : ''} ${cls}" style="${chipStyle(c)}">${esc(c)}</span>`;
-const ROWS = [['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M11', 'M12'], ['T1', 'T4', 'T5', 'F1', 'F2', 'F4'], ['Marmaray', 'Metrobüs', 'Vapur']];
+const ROWS = [['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M11', 'M12'], ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'], ['F1', 'F2', 'F3', 'F4', 'TF1', 'TF2'], ['Marmaray', 'Metrobüs', 'Vapur']];
 const ICON = {
   free: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 3.8c1.1 1.6 2.3 2.6 4.3 2.6H21M3 17h3.5c1.3 0 2.3-.4 3.1-1.2M13.4 8.2c.8-.8 1.8-1.2 3.1-1.2H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
   daily: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
@@ -573,13 +573,16 @@ function renderRoute() {
 function renderPalette() {
   const over = R().st !== 'play', rule = P().rule || {};
   $('pal').hidden = over; $('bar').hidden = over;
-  $('palette').innerHTML = ROWS.map(cs => `<div class="row">${cs.map(c => {
+  // a line added to the game later appears only from its `added` date (earlier days keep their original line set)
+  const inGame = c => (G.chipLines[c] || []).some(li => !net.lines[li].added || dateStr >= net.lines[li].added);
+  $('palette').innerHTML = ROWS.map(cs => `<div class="row">${cs.filter(inGame).map(c => {
     const lines = G.chipLines[c] || [];
     const open = lines.some(li => G.lineOpen[li]);
     const opens = !open && lines.map(li => net.lines[li].opens).filter(Boolean)[0];
-    const tip = opens ? ` title="${esc(c)}, ${trDate(opens)} tarihinde açılıyor"` : '';
+    const closed = !open && !opens && lines.map(li => net.lines[li].closed).filter(Boolean)[0];
+    const tip = opens ? ` title="${esc(c)}, ${trDate(opens)} tarihinde açılıyor"` : closed ? ` title="${esc(c)}: ${esc(closed)}"` : '';
     const ban = rule.type === 'ban' && rule.chip === c, must = rule.type === 'must' && rule.chip === c;
-    return `<button class="chip ${isPill(c) ? 'pill' : ''} ${opens ? 'soon' : ''} ${ban ? 'ban' : ''} ${must ? 'must' : ''}" style="${chipStyle(c)}" data-chip="${esc(c)}" ${open && !ban ? '' : 'disabled'}${tip}${ban ? ` title="${esc(c)} bu turda yasak"` : ''}>${esc(c)}${opens ? `<small>${trDate(opens, { day: 'numeric', month: 'short' })}</small>` : ''}</button>`;
+    return `<button class="chip ${isPill(c) ? 'pill' : ''} ${opens || closed ? 'soon' : ''} ${ban ? 'ban' : ''} ${must ? 'must' : ''}" style="${chipStyle(c)}" data-chip="${esc(c)}" ${open && !ban ? '' : 'disabled'}${tip}${ban ? ` title="${esc(c)} bu turda yasak"` : ''}>${esc(c)}${opens ? `<small>${trDate(opens, { day: 'numeric', month: 'short' })}</small>` : closed ? '<small>kapalı</small>' : ''}</button>`;
   }).join('')}</div>`).join('');
 }
 function renderHints() {
