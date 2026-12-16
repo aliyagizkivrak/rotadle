@@ -130,21 +130,41 @@ button:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
 #tgtName{color:var(--mid)}
 .box .sep{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:99px;border:1.5px dashed #6a6a72;color:var(--ink);font-size:13px;font-weight:700;letter-spacing:.05em}
 .box .sep i{font-style:normal;opacity:.7}
+.sepx{color:var(--mute);font-weight:700}
 .box .lg{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mute)}
-.tries div.ta{color:var(--ink)}
-.tries div.ta span{color:var(--mid)}
+.box .tk{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.box.rows{display:grid;gap:8px;align-items:center}
+.box.rows .srow{display:flex;align-items:center;gap:8px}
+.box.rows .arr{color:var(--mute);font-size:14px}
+.box.rows select.via{flex:1;min-width:0}
+.box.rows .vn{font-size:14px}
 .chip{display:inline-grid;place-items:center;min-width:46px;height:38px;padding:0 9px;border-radius:4px;font-weight:700;font-size:19px;line-height:1;letter-spacing:-.01em}
 .chip.pill{border-radius:99px;padding:0 13px}
 .chip.sm{min-width:34px;height:26px;font-size:13px;padding:0 6px}
 .chip.sm.pill{padding:0 9px}
 .msg{display:flex;justify-content:space-between;gap:10px;min-height:22px;margin-top:9px;font-size:15px;font-weight:500}
 .msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}.msg.warn{color:var(--mid)}.msg.mid{color:var(--mid)}
-.msg span:last-child{white-space:nowrap}
+.msg>span:last-child{white-space:nowrap;flex:none}
+/* a message about the attempt just made: a small card under the route */
+.msg.call{align-items:flex-start;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid;font-weight:400;line-height:1.38}
+.msg.call.bad{background:var(--badbg);border-color:var(--badline);color:#ffd9d6}
+.msg.call.warn{background:var(--midbg);border-color:var(--midline);color:#f7e7b4}
+.msg.call>div{flex:1}
+.msg.call b{display:block;font-weight:600;font-size:15px}
+.msg.call.bad b{color:var(--bad)}.msg.call.warn b{color:var(--mid)}
+.msg.call em{flex:none;font-style:normal;font-weight:700;font-size:13px;line-height:1;padding:5px 8px;border-radius:99px;white-space:nowrap}
+.msg.call.bad em{background:var(--bad);color:#2a1110}.msg.call.warn em{background:var(--mid);color:#2a220a}
 .shake{animation:sh .35s}
 @keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.tries{display:grid;gap:6px;margin-top:8px}
-.tries div{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
-.tries s{text-decoration-color:var(--bad)}
+.tries{display:grid;gap:10px;margin-top:12px}
+.pa{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 10px;align-items:start}
+.pa>i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;margin-top:3px;background:var(--badbg);color:var(--bad);border:1px solid var(--badline)}
+.pa.t>i{background:var(--midbg);color:var(--mid);border-color:var(--midline)}
+.pc{display:flex;align-items:center;gap:5px;flex-wrap:wrap;opacity:.85}
+.pc .ar{color:var(--mute);font-size:13px}
+.pc .pv{font-size:12px;color:var(--mute)}
+.pa small{display:block;font-size:13px;color:var(--mute);margin-top:3px;line-height:1.35}
+.pa.t small{color:var(--mid)}
 .hint{font-size:14px;background:var(--panel2);border-radius:10px;padding:8px 12px;margin-top:8px;display:flex;gap:8px;align-items:center}
 .hint svg{width:16px;height:16px;flex:none;color:var(--mid)}
 </style>
@@ -467,6 +487,7 @@ const SEP = '|';   // git-dön: separates the way there from the way back
 const isRound = pz => !!(pz && pz.rule && pz.rule.type === 'round');
 const daysOf = () => isRdv() ? store.rdv.days : store.days;
 const fmtSeq = cs => { const i = cs.indexOf(SEP); return i < 0 ? cs.join(' → ') : `${cs.slice(0, i).join(' → ')} · dönüş: ${cs.slice(i + 1).join(' → ')}`; };
+const sentence = s => { s = String(s || ''); s = s.charAt(0).toLocaleUpperCase('tr') + s.slice(1); return /[.!?]$/.test(s) ? s : s + '.'; };
 const tokHTML = (c, cls = '') => c === SEP ? '<span class="sepx">↩</span>' : chipHTML(c, cls);
 const DIFF = { kolay: 'Kolay', zor: 'Zor', imkansiz: 'İmkânsız' };
 const DIFF_DESC = {
@@ -667,8 +688,10 @@ function renderRoute() {
       msg.innerHTML = `<span>${rd.gave ? 'Cevap gösterildi' : 'Üç hak da bitti'}</span><span>0 puan</span>`;
     }
   } else {
-    if (boxMsg) { box.classList.add(boxMsg.kind); msg.classList.add(boxMsg.kind); msg.innerHTML = `<span>${esc(boxMsg.text)}</span>${boxMsg.pen ? `<span>${boxMsg.pen}</span>` : ''}`; }
-    else msg.innerHTML = '';
+    if (boxMsg) {
+      box.classList.add(boxMsg.kind); msg.classList.add(boxMsg.kind, 'call');
+      msg.innerHTML = `<div>${boxMsg.head ? `<b>${esc(boxMsg.head)}</b>` : ''}<span>${esc(boxMsg.text)}</span></div>${boxMsg.pen ? `<em>${esc(boxMsg.pen)}</em>` : ''}`;
+    } else msg.innerHTML = '';
     if (seq.length) end = '<button class="end" id="bClear">Temizle</button>';
   }
   const lastVia = over && shown ? shown.via : null;
@@ -677,24 +700,35 @@ function renderRoute() {
     if (over) return lastVia ? `<span class="vn">${esc(cxName(lastVia[i]))}</span>` : '';
     if (!hard()) return '';
     const opts = stationsOf(chips[i]).map(x => `<option value="${x}"${via[i] === x ? ' selected' : ''}>${esc(cxName(x))}</option>`).join('');
-    return `<select class="via${via[i] != null ? ' set' : ''}" data-via="${i}" aria-label="${esc(chips[i])} ile ${esc(chips[i + 1])} arasındaki aktarma istasyonu"><option value="">Nerede aktarma?</option>${opts}</select>`;
+    return `<select class="via${via[i] != null ? ' set' : ''}" data-via="${i}" aria-label="${esc(chips[i])} ile ${esc(chips[i + 1])} arasındaki aktarma istasyonu"><option value="">${esc(chips[i + 1])} için aktarma istasyonu</option>${opts}</select>`;
   };
   const chipEl = (c, i) => {
     if (c === SEP) return over ? '<span class="sep">↩ DÖNÜŞ</span>' : `<button class="sep" data-rm="${i}" aria-label="Dönüş ayracını kaldır" title="Kaldırmak için dokun">↩ DÖNÜŞ<i aria-hidden="true">×</i></button>`;
     return over ? chipHTML(c) : `<button class="chip rm ${isPill(c) ? 'pill' : ''}" style="${chipStyle(c)}" data-rm="${i}" aria-label="${esc(c)} hattını kaldır" title="Kaldırmak için dokun">${esc(c)}<i aria-hidden="true">×</i></button>`;
   };
+  // with change stations (hard modes) each line gets its own row: number, line, → station
+  const rowsMode = chips.length > 1 && (over ? !!lastVia : hard());
   let no = 0;   // numbering restarts after the return separator
-  const items = chips.map((c, i) => { if (c === SEP) { no = 0; return chipEl(c, i); } return `<span class="n">${++no}</span>${chipEl(c, i)}${between(i)}`; }).join('');
-  box.innerHTML = (chips.length ? (round ? '<span class="lg">GİDİŞ</span>' : '') + items : `<span class="ph2">${over ? 'Tahmin yok' : round ? 'Önce gidiş hatlarını seç' : 'Hat seçilmedi'}</span>`) + end;
+  const items = chips.map((c, i) => {
+    if (c === SEP) { no = 0; return rowsMode ? `<div class="srow">${chipEl(c, i)}</div>` : chipEl(c, i); }
+    const nb = `<span class="n">${++no}</span>${chipEl(c, i)}`, bt = between(i);
+    return rowsMode ? `<div class="srow">${nb}${bt ? `<span class="arr" aria-hidden="true">→</span>${bt}` : ''}${i === chips.length - 1 ? end : ''}</div>` : `<span class="tk">${nb}</span>${bt}`;
+  }).join('');
+  box.classList.toggle('rows', rowsMode);
+  const lg = round ? (rowsMode ? '<div class="lg">GİDİŞ</div>' : '<span class="lg">GİDİŞ</span>') : '';
+  box.innerHTML = (chips.length ? lg + items : `<span class="ph2">${over ? 'Tahmin yok' : round ? 'Önce gidiş hatlarını seç' : 'Hat seçilmedi'}</span>`) + (rowsMode ? '' : end);
   if ($('bClear')) $('bClear').onclick = e => { e.stopPropagation(); seq = []; via = []; boxMsg = null; renderRoute(); };
   const left = TRIES - rd.att.length;
   $('tries').textContent = over ? (rd.st === 'won' ? `${rd.att.length}. denemede` : rd.st === 'done' ? 'Haklar bitti' : '0 hak kaldı') : `${left} hak kaldı`;
   $('tries').className = !over && left === 1 ? 'out' : rd.st === 'lost' ? 'out' : '';
   // earlier attempts: wrong ones crossed out with the reason; Randevu also lists working ones with their time
-  const list = rd.att.filter(a => (rdv || !a.r) && a !== shown && !(boxMsg && !over && a === rd.att[rd.att.length - 1] && seq.join('>') === a.key));
+  // (the attempt the message above is about is not repeated here)
+  const list = rd.att.filter(a => (rdv || !a.r) && a !== shown && !(boxMsg && !over && a === boxMsg.att));
   $('past').innerHTML = list.map(a => {
-    const cs = a.chips.map((c, i) => tokHTML(c, 'sm') + (a.via && i < a.chips.length - 1 && a.via[i] != null ? ` <em>${esc(cxName(a.via[i]))}</em>` : '')).join(' ');
-    return a.r ? `<div class="ta">${cs}<span>${Math.round(a.r.time)} dk · ${earlyLate(off(pz, a.r))}</span></div>` : `<div><s>${cs}</s><span>${esc(a.why)}</span></div>`;
+    const cs = a.chips.map((c, i) => (i ? '<span class="ar" aria-hidden="true">›</span>' : '') + tokHTML(c, 'sm') +
+      (a.via && i < a.chips.length - 1 && a.via[i] != null ? `<span class="pv">${esc(cxName(a.via[i]))}</span>` : '')).join('');
+    return a.r ? `<div class="pa t"><i aria-hidden="true">~</i><div><div class="pc">${cs}</div><small>${Math.round(a.r.time)} dk · hedeften ${earlyLate(off(pz, a.r))}</small></div></div>`
+      : `<div class="pa"><i aria-label="yanlış">✕</i><div><div class="pc">${cs}</div><small>${esc(sentence(a.why))}</small></div></div>`;
   }).join('');
   $('bCheck').disabled = over || !seq.length;
   $('bHint').disabled = over || rd.hints >= 3; $('bGive').disabled = over; $('bSkip').disabled = over;
@@ -939,9 +973,9 @@ function check() {
   const key = seq.join('>') + (vias && vias.length ? '|' + vias.join(',') : '');
   if (rd.att.some(a => a.key === key)) { boxMsg = { kind: 'warn', text: 'Bu rotayı zaten denedin, başka bir rota dene.' }; shake(); return renderRoute(); }
   const a = attempt(rd, P(), seq.slice(), vias);
-  if (a.r && rd.st === 'play') boxMsg = { kind: 'warn', text: `Bu rota ${Math.round(a.r.time)} dk: hedeften ${earlyLate(off(P(), a.r))}.`, pen: 'tekrar dene' };   // Randevu: works but off target
+  if (a.r && rd.st === 'play') boxMsg = { kind: 'warn', att: a, head: `Bu rota ${Math.round(a.r.time)} dk`, text: `Hedeften ${earlyLate(off(P(), a.r))}. Başka bir rota dene.` };   // Randevu: works but off target
   else if (a.r) { seq = []; via = []; boxMsg = null; }
-  else { boxMsg = { kind: 'bad', text: 'Yanlış: ' + a.why, pen: `−${PEN_BAD} puan` }; shake(); }
+  else { boxMsg = { kind: 'bad', att: a, head: 'Bu rota olmuyor', text: sentence(a.why), pen: `−${PEN_BAD} puan` }; shake(); }
   persist();
   if (rd.st !== 'play') { seq = []; via = []; boxMsg = null; render(true); } else render(false);
 }
