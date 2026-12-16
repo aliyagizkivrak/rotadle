@@ -40,8 +40,9 @@ Rastgele 5 tur. Başlarken ayarlar seçilir:
     - **Arıza / Lodos / Fırtına / Yol çalışması:** bir hat (vapurlar, teleferikler, Metrobüs) çalışmıyor.
     - **Zorunlu hat**, **uğrak istasyon** (bazen turist rehberi: Sultanahmet, Galata Kulesi için Şişhane…) ya da **iki uğrak**, sıra serbest.
     - **Kalabalıktan kaç:** maç, konser ya da akşam yoğunluğu yüzünden bir istasyonda inip binmek ve aktarma yok (üstünden geçmek serbest).
+    - **İstasyon bakımda:** en hızlı rotanın aktarma istasyonlarından biri (ör. Mecidiyeköy) kapalı; trenler durmadan geçer.
     - **Boğaz geçişi:** karşıya yalnızca vapurla, yalnızca Marmaray'la, yalnızca köprüden (Metrobüs) ya da maraton günü köprü kapalı.
-    - **Sadece raylı**, **metro yok**, **her binişte farklı araç türü**, **en az 3 araç türü**, **yalnızca tek numaralı hatlar**, **artan hat numaraları**.
+    - **Sadece raylı**, **metro yok**, **her binişte farklı araç türü**, **en az 3 araç türü**, **yalnızca tek numaralı hatlar** (çift numaralılar, Marmaray, Metrobüs ve vapur yok), **artan hat numaraları**.
     - **Bacakların ağrıyor:** aktarmalarda toplam yürüme sınırı.
     - **Git-dön:** varıştan başlangıca geri dönülür; dönüşte gidişteki hatlar kullanılamaz. Hatlar arasına `↩ Dönüş` ayracı konur.
 

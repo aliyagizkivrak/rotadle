@@ -152,7 +152,7 @@ check('Kalabalıktan kaç: Kabataş\'ta inip binmek yoksa vapur → F1 olmaz', (
   const kb = cx(G, 'Kabataş');
   const r = E.search(G, K, T, null, 0, { avoid: [kb] });
   assert.ok(r && !r.legs.some((l, i) => i && (G.nodeCx[l.from] === kb || G.nodeCx[r.legs[i - 1].to] === kb)));
-  assert.strictEqual(E.explain(G, K, T, ['Vapur', 'F1'], { avoid: [kb] }), 'bu hat sırası Kabataş istasyonunda inip binmeyi gerektiriyor');
+  assert.strictEqual(E.explain(G, K, T, ['Vapur', 'F1'], { avoid: [kb] }), 'bu rota Kabataş istasyonunda aktarma gerektiriyor, ama bu turda orada inip binemezsin');
 });
 check('Araç türü kuralları: art arda aynı tür yok, en az 3 tür, artan numaralar', () => {
   assert.strictEqual(E.explain(G, U, L, ['M5', 'M4'], { pair: 'kind' }), 'M5 ve M4 ikisi de metro; art arda aynı tür olmaz');

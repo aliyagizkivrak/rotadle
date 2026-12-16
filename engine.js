@@ -262,7 +262,7 @@ const Engine = (() => {
     const thr = o.through == null ? [] : [].concat(o.through);
     const msg = {
       through: thr.length > 1 ? `bu rota ${thr.map(name).join(' ve ')} istasyonlarının ikisinden birden geçmiyor` : `bu rota ${thr.length ? name(thr[0]) : ''} istasyonundan geçmiyor`,
-      avoid: `bu hat sırası ${(o.avoid || []).map(name).join(', ')} istasyonunda inip binmeyi gerektiriyor`,
+      avoid: `bu rota ${(o.avoid || []).map(name).join(', ')} istasyonunda aktarma gerektiriyor, ama bu turda orada inip binemezsin`,
       cross: `Boğaz'ı bu turda yalnızca ${(o.cross || []).map(c => CROSS_TR[c]).join(' ya da ')} geçebilirsin`,
       walk: `bu hattı kullanırken aktarmalarda toplam ${o.walk} dakikadan fazla yürümen gerekiyor`,
       via: 'seçtiğin aktarma istasyonlarıyla bu rota kurulamıyor',
@@ -274,9 +274,9 @@ const Engine = (() => {
     }
     if (present.length > 1) {
       const o2 = Object.assign({}, o); present.forEach(k => delete o2[k]);
-      if (search(G, a, b, seq, 0, o2)) return 'bu hat sırasıyla turun kurallarına uyan bir rota yok';
+      if (search(G, a, b, seq, 0, o2)) return 'bu hatlar turun kurallarına uymuyor';
     }
-    return 'bu hat sırası iki istasyonu birbirine bağlamıyor';
+    return 'bu hatlarla başlangıçtan varışa gidilemiyor';
   }
 
   /* Round trip (git-dön): tokens = go chips, '|', return chips. The return may not use any line of the way there.
@@ -384,7 +384,7 @@ const Engine = (() => {
     ['Olimpiyat', "Olimpiyat Stadı'nda final maçı"], ['Gayrettepe', "Zorlu PSM'de konser"], ['Taksim', 'Yılbaşı gecesi'],
     ['Yenikapı', 'Akşam yoğunluğu'], ['Mecidiyeköy', 'Akşam yoğunluğu'], ['Üsküdar', 'Akşam yoğunluğu'], ['Ayrılık Çeşmesi', 'Akşam yoğunluğu'],
     ['Sirkeci', 'Akşam yoğunluğu'], ['Aksaray', 'Akşam yoğunluğu'], ['Kadıköy', 'Akşam yoğunluğu'], ['Eminönü', 'Akşam yoğunluğu']];
-  const RULE_TYPES = ['ban', 'must', 'through', 'through2', 'avoid', 'cross', 'rail', 'nometro', 'kind', 'kinds3', 'odd', 'asc', 'walk', 'round'];
+  const RULE_TYPES = ['ban', 'must', 'through', 'through2', 'avoid', 'closed', 'cross', 'rail', 'nometro', 'kind', 'kinds3', 'odd', 'asc', 'walk', 'round'];
   function constrain(G, rng, p, side, types = RULE_TYPES) {
     const shuffle = arr => { const x = arr.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
     const cxSide = i => G.net.complexes[i].side;
@@ -431,6 +431,9 @@ const Engine = (() => {
         if (cx < 0 || !usable(cx) || !changes.has(cx)) continue;
         if ((res = tryRule({ type, cx, avoid: [cx], event: ev }))) break;
       }
+      // a station closed for works: trains pass without stopping (any change station of the fastest route)
+      if (type === 'closed') for (const cx of shuffle([...changes].filter(usable)))
+        if ((res = tryRule({ type, cx, avoid: [cx] }))) break;
       if (type === 'cross' && !side && cxSide(p.a) !== cxSide(p.b)) {
         const used = new Set();
         p.opt.legs.forEach(l => l.nodes.forEach((n, i) => { if (i && G.nodeSide[l.nodes[i - 1]] !== G.nodeSide[n]) used.add(CROSS[G.net.lines[l.line].kind]); }));
