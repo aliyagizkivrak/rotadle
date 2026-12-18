@@ -78,7 +78,8 @@ node test.js --takvim    # önümüzdeki 14 günün bulmacaları (cevap içerir)
 | `assemble.py` | `index.html`'i birleştirir |
 | `test.js` | Bilinen rotalar ve bulmacalar için testler |
 | `supabase.sql` | Oyuncu karşılaştırması için veritabanı kurulumu |
-| `logo.svg` | Logo (sayfadaki logo ve sekme simgesi bununla aynı) |
+| `logo.svg` | Logo (sayfadaki logo bununla aynı) |
+| `favicon.svg`, `apple-touch-icon.png` | Sekme simgesi ve ana ekran simgesi (logodan) |
 | `scores.json` | Supabase adresi ve publishable key (senin oluşturduğun dosya, zip'te yok) |
 
 `build_data.py` şu an ham verileri ayrı bir klasörden (`ext/`) okuyor ve o klasör repoda yok. Ağı güncellemek için giriş kısmını kendi OpenStreetMap (Overpass) sorgunla değiştirmen gerekiyor.

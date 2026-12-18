@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42">
+  <title>Rotadle</title>
+  <rect width="42" height="42" rx="11" fill="#22314d"/>
+  <path d="M14 31V11.5h8.2a5.6 5.6 0 0 1 0 11.2H14" fill="none" stroke="#ff5a45" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22.2 22.7L29 31" fill="none" stroke="#f2c230" stroke-width="3.8" stroke-linecap="round"/>
+  <circle cx="22.2" cy="22.7" r="2.5" fill="#fff"/>
+  <circle cx="14" cy="31" r="3.7" fill="#fff"/>
+  <circle cx="29" cy="31" r="3.3" fill="#22314d" stroke="#fff" stroke-width="2.4"/>
+</svg>
